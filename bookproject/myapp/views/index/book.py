@@ -1,5 +1,6 @@
 # Create your views here.
 from django.db import connection
+from django.db.models import F
 from rest_framework.decorators import api_view, authentication_classes
 
 from myapp import utils
@@ -53,12 +54,17 @@ def list_api(request):
 def detail(request):
     try:
         pk = request.GET.get('id', -1)
+        # 先检查图书是否存在
         book = Book.objects.get(pk=pk)
     except Book.DoesNotExist:
         utils.log_error(request, '对象不存在')
         return APIResponse(code=1, msg='对象不存在')
 
     if request.method == 'GET':
+        # 原子性地将pv字段加1（在数据库层面执行，避免并发问题）
+        Book.objects.filter(pk=pk).update(pv=F('pv') + 1)
+        # 重新获取更新后的图书对象（包含更新后的pv值）
+        book.refresh_from_db()
         serializer = BookSerializer(book)
         return APIResponse(code=0, msg='查询成功', data=serializer.data)
 

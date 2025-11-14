@@ -90,10 +90,10 @@ export default {
           key: '/admin/banner',
           title: '运营管理',
           children: [
-            {
-              key: '/admin/banner',
-              title: '横幅管理'
-            },
+//            {
+//              key: '/admin/banner',
+//              title: '横幅管理'
+//            },
             {
               key: '/admin/ad',
               title: '广告管理'
@@ -122,10 +122,10 @@ export default {
             }
           ]
         },
-        {
-          key: '/admin/sysInfo',
-          title: '系统信息'
-        }
+//        {
+//          key: '/admin/sysInfo',
+//          title: '系统信息'
+//        }
       ]
     }
   },

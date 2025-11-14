@@ -5,7 +5,7 @@
       <div class="name-box">
         <h2 class="nick">{{ $store.state.user.username }}</h2>
         <div class="age">
-          <span>活跃1天</span>
+<!--          <span>活跃1天</span>-->
           <span class="give-point"></span>
         </div>
       </div>
@@ -45,10 +45,10 @@
           <img src="@/assets/images/order-book-icon.svg">
           <span>我的评论</span>
         </div>
-        <div class="mine-item flex-view" @click="clickMenu('addressView')">
-          <img src="@/assets/images/order-address-icon.svg">
-          <span>地址管理</span>
-        </div>
+<!--        <div class="mine-item flex-view" @click="clickMenu('addressView')">-->
+<!--          <img src="@/assets/images/order-address-icon.svg">-->
+<!--          <span>地址管理</span>-->
+<!--        </div>-->
         <div class="mine-item flex-view" @click="clickMenu('scoreView')">
           <img src="@/assets/images/order-point-icon.svg">
           <span>我的积分</span>
@@ -66,10 +66,10 @@
           <img src="@/assets/images/setting-safe-icon.svg" alt="账号安全">
           <span>账号安全</span>
         </div>
-        <div class="mine-item flex-view" @click="clickMenu('pushView')">
-          <img src="@/assets/images/setting-push-icon.svg" alt="推送设置">
-          <span>推送设置</span>
-        </div>
+<!--        <div class="mine-item flex-view" @click="clickMenu('pushView')">-->
+<!--          <img src="@/assets/images/setting-push-icon.svg" alt="推送设置">-->
+<!--          <span>推送设置</span>-->
+<!--        </div>-->
         <div class="mine-item flex-view" @click="clickMenu('messageView')">
           <img src="@/assets/images/setting-msg-icon.svg" alt="消息管理">
           <span>消息管理</span>
