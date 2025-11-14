@@ -148,6 +148,10 @@ export default {
       } else {
         data['c'] = this.getSelectedKey()
       }
+      // 如果是推荐，传递用户ID（如果已登录）
+      if (sort === 'recommend' && this.$store.state.user.userId) {
+        data['userId'] = this.$store.state.user.userId
+      }
       this.getBookList(data)
     },
     handleDetail (item) {
