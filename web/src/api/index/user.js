@@ -6,6 +6,7 @@ import axios from '@/utils/request.js'
 const api = {
   registerApi: '/myapp/index/user/register',
   loginApi: '/myapp/index/user/login',
+  logoutApi: '/myapp/index/user/logout',
   infoApi: '/myapp/index/user/info',
   updateApi: '/myapp/index/user/update',
   updatePwdApi: '/myapp/index/user/updatePwd',
@@ -24,6 +25,13 @@ export const loginApi = function (data) {
     url: api.loginApi,
     method: 'post',
     data: data
+  })
+}
+
+export const logoutApi = function () {
+  return axios({
+    url: api.logoutApi,
+    method: 'post'
   })
 }
 

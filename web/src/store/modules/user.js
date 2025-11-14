@@ -1,6 +1,6 @@
 import storage from 'store'
-import { adminLogin } from '@/api/admin/user'
-import { loginApi } from '@/api/index/user'
+import { adminLogin, adminLogout } from '@/api/admin/user'
+import { loginApi, logoutApi } from '@/api/index/user'
 import {ADMIN_TOKEN, ADMIN_USERNAME, TOKEN, USERNAME, USERID} from '@/store/constants'
 
 const user = {
@@ -61,12 +61,22 @@ const user = {
     },
     // 管理员退出
     AdminLogout ({ commit, state }) {
-      return new Promise((resolve) => {
-        commit('SET_ADMIN_TOKEN', '')
-        commit('SET_ADMIN_USERNAME', '')
-        storage.remove(ADMIN_TOKEN)
-        storage.remove(ADMIN_USERNAME)
-        resolve()
+      return new Promise((resolve, reject) => {
+        // 调用后端API清除token
+        adminLogout().then(() => {
+          commit('SET_ADMIN_TOKEN', '')
+          commit('SET_ADMIN_USERNAME', '')
+          storage.remove(ADMIN_TOKEN)
+          storage.remove(ADMIN_USERNAME)
+          resolve()
+        }).catch(error => {
+          // 即使API调用失败，也清除本地存储
+          commit('SET_ADMIN_TOKEN', '')
+          commit('SET_ADMIN_USERNAME', '')
+          storage.remove(ADMIN_TOKEN)
+          storage.remove(ADMIN_USERNAME)
+          resolve()
+        })
       })
     },
 
@@ -92,14 +102,26 @@ const user = {
     },
     // 普通用户退出
     Logout ({ commit, state }) {
-      return new Promise((resolve) => {
-        commit('SET_TOKEN', '')
-        commit('SET_USERNAME', '')
-        commit('SET_USERID', '')
-        storage.remove(TOKEN)
-        storage.remove(USERNAME)
-        storage.remove(USERID)
-        resolve()
+      return new Promise((resolve, reject) => {
+        // 调用后端API清除token
+        logoutApi().then(() => {
+          commit('SET_TOKEN', '')
+          commit('SET_USERNAME', '')
+          commit('SET_USERID', '')
+          storage.remove(TOKEN)
+          storage.remove(USERNAME)
+          storage.remove(USERID)
+          resolve()
+        }).catch(error => {
+          // 即使API调用失败，也清除本地存储
+          commit('SET_TOKEN', '')
+          commit('SET_USERNAME', '')
+          commit('SET_USERID', '')
+          storage.remove(TOKEN)
+          storage.remove(USERNAME)
+          storage.remove(USERID)
+          resolve()
+        })
       })
     }
   }

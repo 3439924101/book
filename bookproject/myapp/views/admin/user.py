@@ -1,5 +1,6 @@
 # Create your views here.
 import datetime
+import uuid
 
 from rest_framework.decorators import api_view, authentication_classes
 
@@ -37,11 +38,17 @@ def admin_login(request):
     users = User.objects.filter(username=username, password=password)
     if len(users) > 0:
         user = users[0]
-        datetime.datetime.now() + datetime.timedelta(days=60)
+        
+        # 使用UUID生成随机admin_token（解决token可预测问题）
+        new_admin_token = str(uuid.uuid4()).replace('-', '')
+        # 设置admin_token过期时间为7天后（解决token永久有效问题）
+        expire_time = datetime.datetime.now() + datetime.timedelta(days=7)
+        
         data = {
             'username': username,
             'password': password,
-            'admin_token': md5value(username)  # 生成令牌
+            'admin_token': new_admin_token,  # 使用UUID生成随机token
+            'admin_token_expire_time': expire_time  # 设置过期时间
         }
         serializer = UserSerializer(user, data=data)
         if serializer.is_valid():
@@ -175,3 +182,23 @@ def delete(request):
         return APIResponse(code=1, msg='对象不存在')
 
     return APIResponse(code=0, msg='删除成功')
+
+
+@api_view(['POST'])
+@authentication_classes([AdminTokenAuthtication])
+def admin_logout(request):
+    """后台退出登录，清除admin_token（解决退出不清理问题）"""
+    try:
+        adminToken = request.META.get("HTTP_ADMINTOKEN", "")
+        if adminToken:
+            users = User.objects.filter(admin_token=adminToken)
+            if len(users) > 0:
+                user = users[0]
+                # 清除admin_token和过期时间
+                user.admin_token = None
+                user.admin_token_expire_time = None
+                user.save()
+                return APIResponse(code=0, msg='退出成功')
+        return APIResponse(code=1, msg='退出失败')
+    except Exception as e:
+        return APIResponse(code=1, msg='退出失败: ' + str(e))

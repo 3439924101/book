@@ -29,8 +29,10 @@ class User(models.Model):
     score = models.IntegerField(default=0, blank=True, null=True)
     push_email = models.CharField(max_length=40, blank=True, null=True)
     push_switch = models.BooleanField(blank=True, null=True, default=False)
-    admin_token = models.CharField(max_length=32, blank=True, null=True)
-    token = models.CharField(max_length=32, blank=True, null=True)
+    admin_token = models.CharField(max_length=100, blank=True, null=True)
+    token = models.CharField(max_length=100, blank=True, null=True)
+    token_expire_time = models.DateTimeField(blank=True, null=True)  # token过期时间
+    admin_token_expire_time = models.DateTimeField(blank=True, null=True)  # admin_token过期时间
 
     class Meta:
         db_table = "b_user"

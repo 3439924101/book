@@ -59,6 +59,7 @@ urlpatterns = [
     path('admin/user/delete', views.admin.user.delete),
     path('admin/user/info', views.admin.user.info),
     path('admin/adminLogin', views.admin.user.admin_login),
+    path('admin/adminLogout', views.admin.user.admin_logout),
 
 
 
@@ -66,6 +67,7 @@ urlpatterns = [
     path('index/classification/list', views.index.classification.list_api),
     path('index/tag/list', views.index.tag.list_api),
     path('index/user/login', views.index.user.login),
+    path('index/user/logout', views.index.user.logout),
     path('index/user/register', views.index.user.register),
     path('index/user/info', views.index.user.info),
     path('index/user/update', views.index.user.update),

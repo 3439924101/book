@@ -1,5 +1,6 @@
 from rest_framework import exceptions
 from rest_framework.authentication import BaseAuthentication
+from django.utils import timezone
 
 from myapp.models import User
 
@@ -15,11 +16,19 @@ class AdminTokenAuthtication(BaseAuthentication):
             1. 传了adminToken 
             2. 查到了该帐号 
             3. 该帐号是管理员或演示帐号
+            4. admin_token未过期（新增）
         """
         if not adminToken or users.count == 0 or users[0].role == '2':
             raise exceptions.AuthenticationFailed("AUTH_FAIL_END")
-        else:
-            print('adminToken验证通过')
+        
+        # 检查admin_token是否过期
+        user = users[0]
+        if user.admin_token_expire_time:
+            # 使用timezone.now()获取当前时间（考虑时区）
+            if timezone.now() > user.admin_token_expire_time:
+                raise exceptions.AuthenticationFailed("AUTH_FAIL_END")
+        
+        print('adminToken验证通过')
 
 
 # 前台接口认证
@@ -35,11 +44,19 @@ class TokenAuthtication(BaseAuthentication):
                 1. 传了token 
                 2. 查到了该帐号 
                 3. 该帐号是普通用户
+                4. token未过期（新增）
             """
             if not token or users.count == 0 or (users[0].role in ['1', '3']):
                 raise exceptions.AuthenticationFailed("AUTH_FAIL_FRONT")
-            else:
-                print('token验证通过')
+            
+            # 检查token是否过期
+            user = users[0]
+            if user.token_expire_time:
+                # 使用timezone.now()获取当前时间（考虑时区）
+                if timezone.now() > user.token_expire_time:
+                    raise exceptions.AuthenticationFailed("AUTH_FAIL_FRONT")
+            
+            print('token验证通过')
         else:
             print("检查token==>token 为空")
             raise exceptions.AuthenticationFailed("AUTH_FAIL_FRONT")

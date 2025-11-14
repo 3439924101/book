@@ -5,6 +5,7 @@ import axios from '@/utils/request.js'
 
 const api = {
   adminLogin: '/myapp/admin/adminLogin',
+  adminLogout: '/myapp/admin/adminLogout',
   listApi: '/myapp/admin/user/list',
   createApi: '/myapp/admin/user/create',
   deleteApi: '/myapp/admin/user/delete',
@@ -24,6 +25,16 @@ export const adminLogin = function (data) {
       'Content-Type': 'multipart/form-data;charset=utf-8'
     },
     data: data
+  })
+}
+
+/**
+ * 管理员退出
+ */
+export const adminLogout = function () {
+  return axios({
+    url: api.adminLogout,
+    method: 'post'
   })
 }
 

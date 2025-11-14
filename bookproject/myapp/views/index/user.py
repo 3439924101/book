@@ -1,5 +1,6 @@
 # Create your views here.
 import datetime
+import uuid
 
 from rest_framework.decorators import api_view, authentication_classes
 
@@ -40,10 +41,16 @@ def login(request):
         if user.role in ['1', '3']:
             return APIResponse(code=1, msg='该帐号为后台管理员帐号')
 
+        # 使用UUID生成随机token（解决token可预测问题）
+        new_token = str(uuid.uuid4()).replace('-', '')
+        # 设置token过期时间为7天后（解决token永久有效问题）
+        expire_time = datetime.datetime.now() + datetime.timedelta(days=7)
+
         data = {
             'username': username,
             'password': password,
-            'token': md5value(username)  # 生成令牌
+            'token': new_token,  # 使用UUID生成随机token
+            'token_expire_time': expire_time  # 设置过期时间
         }
         serializer = UserSerializer(user, data=data)
         if serializer.is_valid():
@@ -156,3 +163,23 @@ def updatePwd(request):
         print(serializer.errors)
 
     return APIResponse(code=1, msg='更新失败')
+
+
+@api_view(['POST'])
+@authentication_classes([TokenAuthtication])
+def logout(request):
+    """退出登录，清除token（解决退出不清理问题）"""
+    try:
+        token = request.META.get("HTTP_TOKEN", "")
+        if token:
+            users = User.objects.filter(token=token)
+            if len(users) > 0:
+                user = users[0]
+                # 清除token和过期时间
+                user.token = None
+                user.token_expire_time = None
+                user.save()
+                return APIResponse(code=0, msg='退出成功')
+        return APIResponse(code=1, msg='退出失败')
+    except Exception as e:
+        return APIResponse(code=1, msg='退出失败: ' + str(e))
