@@ -9,6 +9,151 @@ from myapp.handler import APIResponse
 from myapp.models import Classification, Book, Tag, User, Borrow
 from myapp.serializers import BookSerializer, ClassificationSerializer, ListBookSerializer, DetailBookSerializer
 from myapp.utils import dict_fetchall
+import math
+
+
+def collaborative_filtering_recommend(user_id, top_n=20):
+    """
+    基于物品的协同过滤推荐算法
+    找到与用户喜欢的图书相似的其他图书进行推荐
+    
+    参数:
+        user_id: 用户ID
+        top_n: 返回推荐图书数量
+    
+    返回:
+        推荐图书的QuerySet
+    """
+    try:
+        user = User.objects.get(id=user_id)
+    except User.DoesNotExist:
+        return Book.objects.none()
+    
+    # 1. 构建用户-物品评分矩阵
+    # 获取用户的历史行为数据
+    borrows = Borrow.objects.filter(user=user)
+    borrowed_books = [borrow.book for borrow in borrows if borrow.book]
+    collected_books = user.collect_books.all()
+    wish_books = user.wish_books.all()
+    
+    # 合并用户感兴趣的图书（去重）
+    user_books = list(set(list(borrowed_books) + list(collected_books) + list(wish_books)))
+    
+    # 如果用户没有任何历史数据，返回空
+    if not user_books:
+        return Book.objects.none()
+    
+    user_book_ids = [book.id for book in user_books]
+    
+    # 2. 构建物品-用户矩阵（哪些用户喜欢哪些书）
+    # 获取所有有用户行为的图书
+    all_books_with_users = set()
+    
+    # 从借阅记录
+    all_borrows = Borrow.objects.select_related('book', 'user').all()
+    for borrow in all_borrows:
+        if borrow.book and borrow.user:
+            all_books_with_users.add(borrow.book.id)
+    
+    # 从收藏记录
+    for book in Book.objects.prefetch_related('collect').all():
+        if book.collect.exists():
+            all_books_with_users.add(book.id)
+    
+    # 从心愿单
+    for book in Book.objects.prefetch_related('wish').all():
+        if book.wish.exists():
+            all_books_with_users.add(book.id)
+    
+    # 3. 预计算每本书的用户集合（优化性能）
+    # 获取所有候选图书（用户没接触过的）
+    candidate_books = Book.objects.filter(status='0').exclude(id__in=user_book_ids)
+    candidate_book_ids = list(candidate_books.values_list('id', flat=True))
+    
+    # 预计算每本书的用户集合（避免重复查询）
+    book_users_map = {}  # {book_id: set(user_ids)}
+    
+    # 预加载所有相关数据
+    all_borrows = Borrow.objects.select_related('book', 'user').filter(
+        book_id__in=user_book_ids + candidate_book_ids
+    )
+    
+    # 从借阅记录构建用户集合
+    for borrow in all_borrows:
+        if borrow.book and borrow.user:
+            book_id = borrow.book.id
+            if book_id not in book_users_map:
+                book_users_map[book_id] = set()
+            book_users_map[book_id].add(borrow.user.id)
+    
+    # 从收藏记录构建用户集合
+    for book in Book.objects.filter(id__in=user_book_ids + candidate_book_ids).prefetch_related('collect'):
+        if book.id not in book_users_map:
+            book_users_map[book.id] = set()
+        book_users_map[book.id].update([user.id for user in book.collect.all()])
+    
+    # 从心愿单构建用户集合
+    for book in Book.objects.filter(id__in=user_book_ids + candidate_book_ids).prefetch_related('wish'):
+        if book.id not in book_users_map:
+            book_users_map[book.id] = set()
+        book_users_map[book.id].update([user.id for user in book.wish.all()])
+    
+    # 4. 计算物品相似度
+    book_similarity = {}  # {(book1_id, book2_id): similarity_score}
+    
+    # 对每个用户喜欢的图书，计算与其他图书的相似度
+    for user_book_id in user_book_ids:
+        if user_book_id not in book_users_map:
+            continue
+        
+        users_liked_this_book = book_users_map[user_book_id]
+        if not users_liked_this_book:
+            continue
+        
+        # 计算与候选图书的相似度
+        for candidate_id in candidate_book_ids:
+            if candidate_id not in book_users_map:
+                continue
+            
+            users_liked_candidate = book_users_map[candidate_id]
+            if not users_liked_candidate:
+                continue
+            
+            # 计算余弦相似度
+            common_users = users_liked_this_book & users_liked_candidate
+            if len(common_users) > 0:
+                # 余弦相似度 = 共同用户数 / sqrt(用户数1 * 用户数2)
+                similarity = len(common_users) / math.sqrt(len(users_liked_this_book) * len(users_liked_candidate))
+                
+                # 存储相似度
+                book_similarity[(user_book_id, candidate_id)] = similarity
+    
+    # 5. 计算推荐分数
+    # 对每个候选图书，计算推荐分数
+    book_scores = defaultdict(float)
+    
+    for user_book_id in user_book_ids:
+        for candidate_id in candidate_book_ids:
+            if (user_book_id, candidate_id) in book_similarity:
+                similarity = book_similarity[(user_book_id, candidate_id)]
+                # 推荐分数 = 相似度（可以加权，这里简单使用相似度）
+                book_scores[candidate_id] += similarity
+    
+    # 6. 排序并获取推荐图书
+    if not book_scores:
+        return Book.objects.none()
+    
+    # 按分数排序
+    sorted_books = sorted(book_scores.items(), key=lambda x: x[1], reverse=True)
+    recommended_book_ids = [book_id for book_id, _ in sorted_books[:top_n]]
+    
+    # 7. 保持排序顺序返回QuerySet
+    if recommended_book_ids:
+        from django.db.models import Case, When
+        preserved = Case(*[When(pk=pk, then=pos) for pos, pk in enumerate(recommended_book_ids)])
+        return Book.objects.filter(id__in=recommended_book_ids).order_by(preserved)
+    else:
+        return Book.objects.none()
 
 
 def content_based_recommend(user_id, top_n=20):
@@ -132,16 +277,29 @@ def list_api(request):
         elif sort == 'hot':
             order = '-pv'
         elif sort == 'recommend':
-            # 基于内容的推荐算法
+            # 推荐算法（支持协同过滤和基于内容两种）
             # 尝试从请求中获取用户ID（如果用户已登录）
             user_id = request.GET.get('userId', None)
+            # 获取推荐算法类型（默认使用协同过滤）
+            recommend_type = request.GET.get('recommendType', 'collaborative')  # 'collaborative' 或 'content'
+            
             if user_id:
                 try:
                     user_id = int(user_id)
-                    books = content_based_recommend(user_id, top_n=50)
+                    
+                    # 根据推荐类型选择算法
+                    if recommend_type == 'content':
+                        # 使用基于内容的推荐算法
+                        books = content_based_recommend(user_id, top_n=50)
+                        msg = '推荐成功（基于内容）'
+                    else:
+                        # 使用协同过滤推荐算法（默认）
+                        books = collaborative_filtering_recommend(user_id, top_n=50)
+                        msg = '推荐成功（协同过滤）'
+                    
                     if books.exists():
                         serializer = ListBookSerializer(books, many=True)
-                        return APIResponse(code=0, msg='推荐成功', data=serializer.data)
+                        return APIResponse(code=0, msg=msg, data=serializer.data)
                     else:
                         # 如果用户没有历史数据，返回热门图书
                         books = Book.objects.filter(status='0').order_by('-pv')[:50]

@@ -1,0 +1,30 @@
+检查未登录用户访问时的推荐逻辑：
+未登录用户（游客）访问时的推荐逻辑如下：
+未登录用户的推荐逻辑
+前端处理（content.vue 第151-154行）
+// 如果是推荐，传递用户ID（如果已登录）if (sort === 'recommend' && this.$store.state.user.userId) {    data['userId'] = this.$store.state.user.userId}
+未登录时：不会传递 userId。
+后端处理（book.py 第134-155行）
+elif sort == 'recommend':    user_id = request.GET.get('userId', None)    if user_id:        # 已登录用户：使用个性化推荐        books = content_based_recommend(user_id, top_n=50)    else:        # 未登录用户：使用热门排序        order = '-pv'  # 按浏览量排序
+未登录时：user_id 为 None，执行 order = '-pv'，后续按 pv 排序。
+结论
+未登录用户点击“推荐”时：
+不是个性化推荐
+按 pv（浏览量）降序排序
+与“最热”标签的逻辑相同
+代码执行流程
+未登录用户点击"推荐"    ↓前端：不传递 userId    ↓后端：检测到 userId = None    ↓执行：order = '-pv'    ↓查询：Book.objects.filter(...).order_by('-pv')    ↓返回：按浏览量排序的热门图书
+三种情况的对比
+用户状态	推荐逻辑	数据来源
+已登录 + 有历史数据	基于内容的个性化推荐	用户借阅/收藏/心愿单
+已登录 + 无历史数据	热门图书（按pv）	所有图书的浏览量
+未登录（游客）	热门图书（按pv）	所有图书的浏览量
+总结
+未登录用户看到的“推荐”：
+按 pv（浏览量）排序
+与“最热”相同
+不是个性化推荐
+如果需要区分，可以：
+未登录时显示“热门推荐”而不是“推荐”
+或提示“登录后查看个性化推荐”
+需要我帮你优化这个逻辑吗？
