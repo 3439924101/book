@@ -262,6 +262,85 @@ def content_based_recommend(user_id, top_n=20):
         return Book.objects.none()
 
 
+def hybrid_recommend(user_id, top_n=20, cf_weight=0.6, content_weight=0.4):
+    """
+    混合推荐算法
+    结合协同过滤和基于内容的推荐算法，取长补短
+    
+    策略：
+    1. 分别获取两种算法的推荐结果
+    2. 对每本书计算混合推荐分数（加权平均）
+    3. 按混合分数排序并返回
+    
+    参数:
+        user_id: 用户ID
+        top_n: 返回推荐图书数量
+        cf_weight: 协同过滤算法权重（默认0.6）
+        content_weight: 基于内容算法权重（默认0.4）
+    
+    返回:
+        推荐图书的QuerySet
+    """
+    try:
+        user = User.objects.get(id=user_id)
+    except User.DoesNotExist:
+        return Book.objects.none()
+    
+    # 1. 获取协同过滤推荐结果
+    cf_books = collaborative_filtering_recommend(user_id, top_n=top_n * 2)  # 获取更多候选
+    cf_book_scores = {}
+    if cf_books.exists():
+        # 为协同过滤的推荐结果分配分数（按顺序，越靠前分数越高）
+        cf_book_list = list(cf_books)
+        max_cf_score = len(cf_book_list)
+        for idx, book in enumerate(cf_book_list):
+            # 分数从高到低：第一个最高分，最后一个最低分
+            cf_book_scores[book.id] = (max_cf_score - idx) / max_cf_score if max_cf_score > 0 else 0
+    
+    # 2. 获取基于内容的推荐结果
+    content_books = content_based_recommend(user_id, top_n=top_n * 2)  # 获取更多候选
+    content_book_scores = {}
+    if content_books.exists():
+        # 为基于内容的推荐结果分配分数（按顺序，越靠前分数越高）
+        content_book_list = list(content_books)
+        max_content_score = len(content_book_list)
+        for idx, book in enumerate(content_book_list):
+            # 分数从高到低：第一个最高分，最后一个最低分
+            content_book_scores[book.id] = (max_content_score - idx) / max_content_score if max_content_score > 0 else 0
+    
+    # 3. 合并两种算法的推荐结果
+    all_recommended_book_ids = set()
+    if cf_book_scores:
+        all_recommended_book_ids.update(cf_book_scores.keys())
+    if content_book_scores:
+        all_recommended_book_ids.update(content_book_scores.keys())
+    
+    if not all_recommended_book_ids:
+        return Book.objects.none()
+    
+    # 4. 计算混合推荐分数
+    hybrid_scores = {}
+    for book_id in all_recommended_book_ids:
+        cf_score = cf_book_scores.get(book_id, 0)  # 如果没有协同过滤分数，则为0
+        content_score = content_book_scores.get(book_id, 0)  # 如果没有基于内容分数，则为0
+        
+        # 加权平均：混合分数 = 协同过滤分数 × 权重1 + 基于内容分数 × 权重2
+        hybrid_score = cf_score * cf_weight + content_score * content_weight
+        hybrid_scores[book_id] = hybrid_score
+    
+    # 5. 按混合分数排序
+    sorted_books = sorted(hybrid_scores.items(), key=lambda x: x[1], reverse=True)
+    recommended_book_ids = [book_id for book_id, _ in sorted_books[:top_n]]
+    
+    # 6. 保持排序顺序返回QuerySet
+    if recommended_book_ids:
+        from django.db.models import Case, When
+        preserved = Case(*[When(pk=pk, then=pos) for pos, pk in enumerate(recommended_book_ids)])
+        return Book.objects.filter(id__in=recommended_book_ids).order_by(preserved)
+    else:
+        return Book.objects.none()
+
+
 @api_view(['GET'])
 def list_api(request):
     if request.method == 'GET':
@@ -277,11 +356,11 @@ def list_api(request):
         elif sort == 'hot':
             order = '-pv'
         elif sort == 'recommend':
-            # 推荐算法（支持协同过滤和基于内容两种）
+            # 推荐算法（支持协同过滤、基于内容和混合推荐三种）
             # 尝试从请求中获取用户ID（如果用户已登录）
             user_id = request.GET.get('userId', None)
-            # 获取推荐算法类型（默认使用协同过滤）
-            recommend_type = request.GET.get('recommendType', 'collaborative')  # 'collaborative' 或 'content'
+            # 获取推荐算法类型（默认使用混合推荐）
+            recommend_type = request.GET.get('recommendType', 'hybrid')  # 'collaborative'、'content' 或 'hybrid'
             
             if user_id:
                 try:
@@ -292,10 +371,14 @@ def list_api(request):
                         # 使用基于内容的推荐算法
                         books = content_based_recommend(user_id, top_n=50)
                         msg = '推荐成功（基于内容）'
-                    else:
-                        # 使用协同过滤推荐算法（默认）
+                    elif recommend_type == 'collaborative':
+                        # 使用协同过滤推荐算法
                         books = collaborative_filtering_recommend(user_id, top_n=50)
                         msg = '推荐成功（协同过滤）'
+                    else:
+                        # 使用混合推荐算法（默认）
+                        books = hybrid_recommend(user_id, top_n=50)
+                        msg = '推荐成功（混合推荐）'
                     
                     if books.exists():
                         serializer = ListBookSerializer(books, many=True)
