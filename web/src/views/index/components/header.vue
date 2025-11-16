@@ -292,9 +292,10 @@ export default {
   }
 
   .bell-icon {
-    width: 20px;
-    height: 20px;
-    filter: brightness(2) contrast(1.3);
+    width: 26px;
+    height: 26px;
+    /* 反转+提亮，让铃铛在深色背景上更清晰 */
+    filter: invert(1) brightness(1.8) contrast(1.4) drop-shadow(0 0 6px rgba(15, 23, 42, 0.8));
   }
 
   .self-img {

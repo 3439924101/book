@@ -201,12 +201,14 @@ export default {
   display: flex;
   flex-direction: row;
   width: 1180px;
-  margin: 88px 40px 40px 80px;
+  /* 再向右移动一些，让中间书籍区域与左侧卡片拉开距离 */
+  margin: 88px 40px 40px 140px;
 }
 
 .content-left {
   width: 260px;
-  margin-right: 32px;
+  /* 加大右侧外边距，让“浏览分类/热门标签”和中间区域拉开距离 */
+  margin-right: 72px;
 }
 
 .left-search-item {

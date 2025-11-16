@@ -1,7 +1,9 @@
 <template>
   <div class="mine-infos-view">
     <div class="info-box flex-view">
-      <img src="@/assets/images/avatar.jpg" class="avatar-img">
+      <div class="avatar-wrapper">
+        <img src="@/assets/images/avatar.jpg" class="avatar-img">
+      </div>
       <div class="name-box">
         <h2 class="nick">{{ $store.state.user.username }}</h2>
         <div class="age">
@@ -124,24 +126,37 @@ export default {
 }
 
 .mine-infos-view {
-  width: 235px;
+  width: 260px;
   margin-right: 20px;
-  border: 1px solid #cedce4;
+  border-radius: 20px;
   height: fit-content;
+  background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 55%),
+  radial-gradient(circle at bottom right, rgba(15, 23, 42, 0.95), #020617);
+  box-shadow: 0 24px 50px rgba(15, 23, 42, 0.85);
 
   .info-box {
     -webkit-box-align: center;
     -ms-flex-align: center;
     align-items: center;
-    padding: 16px 16px 0;
+    padding: 20px 20px 4px;
     overflow: hidden;
   }
 
-  .avatar-img {
-    width: 48px;
-    height: 48px;
+  .avatar-wrapper {
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    padding: 3px;
+    background: conic-gradient(from 180deg, #38bdf8, #f97316, #ec4899, #38bdf8);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
     margin-right: 16px;
-    border-radius: 50%;
+  }
+
+  .avatar-img {
+    width: 50px;
+    height: 50px;
+    border-radius: 999px;
+    display: block;
   }
 
   .name-box {
@@ -151,7 +166,7 @@ export default {
     overflow: hidden;
 
     .nick {
-      color: #152844;
+      color: #f9fafb;
       font-weight: 600;
       font-size: 18px;
       line-height: 24px;
@@ -164,7 +179,7 @@ export default {
 
     .age {
       font-size: 12px;
-      color: #6f6f6f;
+      color: #9ca3af;
       height: 16px;
       line-height: 16px;
       margin-top: 8px;
@@ -179,7 +194,7 @@ export default {
 
   .counts-view {
     border: none;
-    padding: 16px;
+    padding: 12px 18px 4px;
   }
 
   .counts {
@@ -199,13 +214,13 @@ export default {
     .text {
       height: 16px;
       line-height: 16px;
-      color: #6f6f6f;
+      color: #9ca3af;
     }
 
     .num {
       height: 18px;
       line-height: 18px;
-      color: #152844;
+      color: #f9fafb;
       font-weight: 600;
       font-size: 14px;
       margin-top: 4px;
@@ -214,22 +229,22 @@ export default {
     .split-line {
       width: 1px;
       height: 24px;
-      background: #dae6f9;
+      background: rgba(148, 163, 184, 0.6);
     }
   }
 
   .intro-box {
-    border-top: 1px solid #cedce4;
+    border-top: 1px solid rgba(148, 163, 184, 0.4);
     padding: 16px;
 
     .title {
-      color: #6f6f6f;
+      color: #9ca3af;
       font-size: 12px;
       line-height: 16px;
     }
 
     .intro-content {
-      color: #152844;
+      color: #e5e7eb;
       font-size: 14px;
       line-height: 20px;
       overflow: hidden;
@@ -240,12 +255,12 @@ export default {
 
   .create-box {
     cursor: pointer;
-    border-top: 1px solid #cedce4;
+    border-top: 1px solid rgba(148, 163, 184, 0.4);
     padding: 16px;
 
     .title {
       position: relative;
-      color: #152844;
+      color: #e5e7eb;
       font-weight: 600;
       font-size: 14px;
       line-height: 18px;
@@ -269,17 +284,17 @@ export default {
       .split-line {
         width: 1px;
         height: 24px;
-        background: #dae6f9;
+        background: rgba(148, 163, 184, 0.6);
       }
     }
   }
 
   .order-box {
-    border-top: 1px solid #cedce4;
-    padding: 16px;
+    border-top: 1px solid rgba(148, 163, 184, 0.4);
+    padding: 8px 16px 16px;
 
     .title {
-      color: #152844;
+      color: #e5e7eb;
       font-weight: 600;
       font-size: 14px;
       line-height: 18px;
@@ -291,7 +306,7 @@ export default {
       padding-left: 16px;
 
       .mine-item {
-        border-top: 1px dashed #cedce4;
+        border-top: 1px dashed rgba(148, 163, 184, 0.4);
         cursor: pointer;
         height: 48px;
         -webkit-box-align: center;
@@ -302,10 +317,11 @@ export default {
           width: 24px;
           margin-right: 8px;
           height: 24px;
+          filter: invert(1) brightness(1.6);
         }
 
         span {
-          color: #152844;
+          color: #e5e7eb;
           font-size: 14px;
         }
       }
@@ -317,11 +333,11 @@ export default {
   }
 
   .setting-box {
-    border-top: 1px solid #cedce4;
-    padding: 16px;
+    border-top: 1px solid rgba(148, 163, 184, 0.4);
+    padding: 14px 16px 18px;
 
     .title {
-      color: #152844;
+      color: #e5e7eb;
       font-weight: 600;
       font-size: 14px;
       line-height: 18px;
@@ -334,7 +350,7 @@ export default {
     }
 
     .mine-item {
-      border-top: 1px dashed #cedce4;
+      border-top: 1px dashed rgba(148, 163, 184, 0.4);
       cursor: pointer;
       height: 48px;
       -webkit-box-align: center;
@@ -345,10 +361,11 @@ export default {
         width: 24px;
         margin-right: 8px;
         height: 24px;
+        filter: invert(1) brightness(1.6);
       }
 
       span {
-        color: #152844;
+        color: #e5e7eb;
         font-size: 14px;
       }
     }

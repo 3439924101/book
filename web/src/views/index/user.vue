@@ -43,16 +43,17 @@ export default {
 .user-content {
   display: flex;
   flex-direction: row;
-  //background-color: #2a9a44;
-  max-width: 1200px;
-  min-width: 800px;
-  margin: 80px auto;
+  max-width: 1180px;
+  min-width: 860px;
+  margin: 88px auto 40px;
+  gap: 32px;
+
   .user-content-left {
   }
-  .user-content-right{
-     flex: 1;
-    padding-right: 20px;
-  }
 
+  .user-content-right{
+    flex: 1;
+    padding-right: 12px;
+  }
 }
 </style>
