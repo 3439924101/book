@@ -1,14 +1,18 @@
 <template>
   <div class="main-bar-view">
-    <div class="logo">
-      <img src="@/assets/images/front-logo.png" class="search-icon" @click="$router.push({name:'portal'})">
+    <div class="logo" @click="$router.push({name:'portal'})">
+      <img src="@/assets/images/front-logo.png" class="logo-img">
+      <div class="logo-text">
+        <span class="logo-title">阅享书屋</span>
+        <span class="logo-subtitle">Your Personal Library</span>
+      </div>
     </div>
     <div class="search-entry">
       <img src="@/assets/images/search-icon.svg" class="search-icon">
-      <input placeholder="输入关键词" ref="keyword" @keyup.enter="search" />
+      <input placeholder="请输入关键字" ref="keyword" @keyup.enter="search" />
     </div>
     <div class="right-view">
-      <a href="/#/admin" target="__black" type="a-link" style="line-height: 32px;width:60px;">后台入口</a>
+      <a href="/#/admin" target="__black" class="admin-link">后台入口</a>
       <template v-if="$store.state.user.username">
         <a-dropdown>
           <a class="ant-dropdown-link" @click="e => e.preventDefault()">
@@ -36,12 +40,12 @@
       </template>
 
       <div class="right-icon" @click="msgVisible=true">
-        <img src="@/assets/images/message-icon.svg">
+        <img src="@/assets/images/message-icon.svg" class="bell-icon">
         <span class="msg-point" style=""></span>
       </div>
-      <div>
+      <div class="msg-entry">
         <a-drawer
-          title="我的消息"
+          title="站内消息"
           placement="right"
           :closable="true"
           :maskClosable="true"
@@ -135,80 +139,121 @@ export default {
   position: fixed;
   top: 0;
   left: 0;
-  height: 56px;
+  height: 64px;
   width: 100%;
-  background: #fff;
-  border-bottom: 1px solid #cedce4;
-  padding-left: 48px;
+  background: linear-gradient(90deg, #1f2933 0%, #111827 40%, #0b1726 100%);
+  padding: 0 56px;
   z-index: 16;
   display: flex;
   flex-direction: row;
-  //justify-content: center; /*水平居中*/
-  align-items: center; /*垂直居中*/
+  align-items: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .logo {
-  margin-right: 24px;
-  img {
-    width: 32px;
-    height: 32px;
-    cursor: pointer;
+  display: flex;
+  align-items: center;
+  margin-right: 40px;
+  cursor: pointer;
+
+  .logo-img {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.15);
+  }
+
+  .logo-text {
+    margin-left: 12px;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .logo-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #f9fafb;
+    letter-spacing: 2px;
+  }
+
+  .logo-subtitle {
+    font-size: 11px;
+    color: #9ca3af;
+    text-transform: uppercase;
   }
 }
 
 .search-entry {
   position: relative;
-  width: 400px;
-  min-width: 200px;
-  height: 32px;
-  background: #ecf3fc;
-  padding: 0 12px;
-  border-radius: 16px;
+  flex: 1;
+  max-width: 520px;
+  height: 40px;
+  background: rgba(15, 23, 42, 0.9);
+  padding: 0 16px 0 40px;
+  border-radius: 999px;
   font-size: 0;
-  cursor: pointer;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  display: flex;
+  align-items: center;
 
-  img {
-    max-width: 100%;
-    height: auto;
-  }
   .search-icon {
-    width: 18px;
-    margin: 7px 8px 0 0;
-  }
-  input {
     position: absolute;
-    top:4px;
-    width: 85%;
-    height: 24px;
-    border: 0px;
-    outline:none;
-    color: #000;
-    background: #ecf3fc;
+    left: 14px;
+    width: 16px;
+    opacity: 0.9;
+  }
+
+  input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    color: #e5e7eb;
+    background: transparent;
     font-size: 14px;
+  }
+
+  input::placeholder {
+    color: #6b7280;
   }
 }
 
 .right-view {
-  padding-right: 36px;
-  flex:1;
+  padding-left: 36px;
   display: flex;
   flex-direction: row;
-  gap: 20px;
-  justify-content: flex-end; /* 内容右对齐 */
+  gap: 16px;
+  align-items: center;
+  margin-left: auto;
+
+  .admin-link {
+    color: #e5e7eb;
+    font-size: 13px;
+    opacity: 0.8;
+  }
+
+  .admin-link:hover {
+    opacity: 1;
+  }
 
   .username {
     height: 32px;
     line-height: 32px;
     text-align: center;
+    color: #e5e7eb;
   }
+
   button {
     outline: none;
     border: none;
     cursor: pointer;
   }
+
   img {
     cursor: pointer;
   }
+
   .right-icon {
     position: relative;
     width: 24px;
@@ -216,14 +261,16 @@ export default {
     cursor: pointer;
     display: inline-block;
     font-size: 0;
+    filter: drop-shadow(0 0 8px rgba(15, 23, 42, 0.6));
+
     span {
       position: absolute;
       right: -15px;
       top: -3px;
       font-size: 12px;
       color: #fff;
-      background: #4684e2;
-      border-radius: 8px;
+      background: #f97316;
+      border-radius: 999px;
       padding: 0 4px;
       height: 16px;
       line-height: 16px;
@@ -231,6 +278,7 @@ export default {
       min-width: 20px;
       text-align: center;
     }
+
     .msg-point {
       position: absolute;
       right: -4px;
@@ -238,25 +286,33 @@ export default {
       min-width: 8px;
       width: 8px;
       height: 8px;
-      background: #4684e2;
+      background: #f97316;
       border-radius: 50%;
     }
+  }
+
+  .bell-icon {
+    width: 20px;
+    height: 20px;
+    filter: brightness(2) contrast(1.3);
   }
 
   .self-img {
     width: 32px;
     height: 32px;
-    border-radius: 50%;
+    border-radius: 999px;
     vertical-align: middle;
     cursor: pointer;
+    box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.6);
   }
+
   .btn {
-    background: #4684e2;
+    background: linear-gradient(135deg, #f97316 0%, #ec4899 100%);
     font-size: 14px;
     color: #fff;
-    border-radius: 32px;
+    border-radius: 999px;
     text-align: center;
-    width: 66px;
+    width: 76px;
     height: 32px;
     line-height: 32px;
     vertical-align: middle;

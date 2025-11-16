@@ -418,6 +418,7 @@ def list_api(request):
 
         serializer = ListBookSerializer(books, many=True)
         return APIResponse(code=0, msg='查询成功', data=serializer.data)
+    return None
 
 
 @api_view(['GET'])

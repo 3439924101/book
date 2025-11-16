@@ -2,7 +2,7 @@
   <div class="content">
     <div class="content-left">
       <div class="left-search-item">
-        <h4>图书分类</h4>
+        <h4>浏览分类</h4>
         <a-tree :tree-data="cData" :selected-keys="selectedKeys" @select="onSelect" style="min-height: 220px;">
         </a-tree>
       </div>
@@ -30,7 +30,6 @@
     <div class="content-right">
       <div class="top-select-view flex-view">
         <div class="order-view">
-          <span class="title"></span>
           <span class="tab"
                 :class="selectTabIndex===index? 'tab-select':''"
                 v-for="(item,index) in tabData"
@@ -41,16 +40,24 @@
           <span :style="{left: tabUnderLeft + 'px'}" class="tab-underline"></span>
         </div>
       </div>
-      <a-spin :spinning="loading" style="min-height: 200px;">
+      <a-spin :spinning="loading" style="min-height: 260px;">
         <div class="pc-book-list flex-view">
-          <div v-for="item in pageData" :key="item.id" @click="handleDetail(item)" class="book-item item-column-3"><!---->
+          <div
+            v-for="item in pageData"
+            :key="item.id"
+            @click="handleDetail(item)"
+            class="book-item item-column-3"
+          >
             <div class="img-view">
-              <img :src="item.cover"></div>
-            <div class="info-view"><h3 class="book-name">{{ item.title }}</h3>
+              <img :src="item.cover">
+            </div>
+            <div class="info-view">
+              <h3 class="book-name">{{ item.title }}</h3>
               <p class="authors">{{ item.author }}</p>
-              <p class="translators" v-if="item.translator">{{ item.translator }}（译者）</p></div>
+              <p class="translators" v-if="item.translator">{{ item.translator }}（译者）</p>
+            </div>
           </div>
-          <div v-if="pageData.length <= 0 && !loading" class="no-data" style="">暂无数据</div>
+          <div v-if="pageData.length <= 0 && !loading" class="no-data">暂时没有符合条件的图书</div>
         </div>
       </a-spin>
       <div class="page-view" style="">
@@ -193,33 +200,48 @@ export default {
 .content {
   display: flex;
   flex-direction: row;
-  width: 1100px;
-  margin: 80px auto;
+  width: 1180px;
+  margin: 88px 40px 40px 80px;
 }
 
 .content-left {
-  width: 220px;
+  width: 260px;
   margin-right: 32px;
 }
 
 .left-search-item {
   overflow: hidden;
-  border-bottom: 1px solid #cedce4;
-  margin-top: 24px;
-  padding-bottom: 24px;
+  border-radius: 16px;
+  background: #0f172a;
+  background-image: radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 55%),
+    radial-gradient(circle at bottom, rgba(96, 165, 250, 0.18), transparent 55%);
+  margin-top: 18px;
+  padding: 20px 18px 18px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.35);
+}
+
+/* 覆盖分类树组件文字颜色，防止在深色背景下发灰看不清 */
+.left-search-item /deep/ .ant-tree-node-content-wrapper,
+.left-search-item /deep/ .ant-tree-title {
+  color: #e5e7eb;
+}
+
+.left-search-item /deep/ .ant-tree-node-content-wrapper:hover {
+  background: rgba(15, 23, 42, 0.85);
+  color: #7dd3fc;
 }
 
 h4 {
-  color: #4d4d4d;
+  color: #e5e7eb;
   font-weight: 600;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 24px;
   height: 24px;
 }
 
 .category-item {
   cursor: pointer;
-  color: #333;
+  color: #e5e7eb;
   margin: 12px 0 0;
   padding-left: 16px;
 }
@@ -240,16 +262,16 @@ li {
 }
 
 .child {
-  color: #333;
+  color: #e5e7eb;
   padding-left: 16px;
 }
 
 .child:hover {
-  color: #4684e2;
+  color: #7dd3fc;
 }
 
 .select {
-  color: #4684e2;
+  color: #38bdf8;
 }
 
 .flex-view {
