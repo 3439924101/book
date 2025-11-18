@@ -132,7 +132,7 @@ DATETIME_FORMAT = 'Y-m-d H:i:s'
 
 # 上传文件路径
 # 并在urls.py配置+static
-MEDIA_ROOT = os.path.join(BASE_DIR, 'upload/')
+MEDIA_ROOT = os.path.join(BASE_DIR, 'bookproject/upload/')
 MEDIA_URL = '/upload/'
 
 # Static files (CSS, JavaScript, Images)
