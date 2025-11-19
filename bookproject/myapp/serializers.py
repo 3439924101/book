@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.utils import timezone
 
 from myapp.models import Book, Classification, Tag, User, Comment, Record, LoginLog, Borrow, BorrowLog, OpLog, Banner, \
     Ad, Notice, ErrorLog, Address
@@ -110,10 +111,16 @@ class BorrowSerializer(serializers.ModelSerializer):
     username = serializers.ReadOnlyField(source='user.username')
     title = serializers.ReadOnlyField(source='book.title')
     cover = serializers.FileField(source='book.cover', required=False)
+    is_overdue = serializers.SerializerMethodField()
 
     class Meta:
         model = Borrow
         fields = '__all__'
+
+    def get_is_overdue(self, obj):
+        if obj.status != '1' or not obj.expect_time:
+            return False
+        return obj.expect_time < timezone.now()
 
 
 class BorrowLogSerializer(serializers.ModelSerializer):

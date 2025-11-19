@@ -29,7 +29,7 @@
               <a-button type="primary" size="small" style="margin-right: 24px;">还书</a-button>
             </a-popconfirm>
             <span class="text">状态</span>
-            <span class="state">{{item.status==='1'? '在借':'已还'}}</span>
+            <span class="state" :class="statusClass(item)">{{statusText(item)}}</span>
           </div>
         </div>
         <div class="content flex-view">
@@ -86,6 +86,18 @@ export default {
     this.getBorrowList()
   },
   methods: {
+    statusText (item) {
+      if (item.is_overdue) {
+        return '逾期'
+      }
+      return item.status === '1' ? '在借' : '已还'
+    },
+    statusClass (item) {
+      if (item.is_overdue) {
+        return 'overdue'
+      }
+      return item.status === '1' ? 'borrow' : 'returned'
+    },
     onTabChange (key) {
       console.log(key)
       if (key === '1') {
@@ -194,6 +206,12 @@ export default {
       color: #ff7b31;
       font-weight: 600;
       margin-left: 10px;
+      &.returned {
+        color: #87d068;
+      }
+      &.overdue {
+        color: #ff4d4f;
+      }
     }
   }
 

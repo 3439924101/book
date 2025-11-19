@@ -13,6 +13,7 @@ class User(models.Model):
     STATUS_CHOICES = (
         ('0', '正常'),
         ('1', '封号'),
+        ('2', '逾期'),
     )
     id = models.BigAutoField(primary_key=True)
     username = models.CharField(max_length=50, null=True)

@@ -32,7 +32,7 @@
         <a-form-model-item label="状态" prop="status">
           <a-select placeholder="请选择" allowClear v-model="form.status">
             <a-select-option key="0" value="0">正常</a-select-option>
-            <a-select-option key="1" value="1">封号</a-select-option>
+            <a-select-option key="2" value="2">逾期</a-select-option>
           </a-select>
         </a-form-model-item>
       </a-col>
@@ -55,15 +55,15 @@ import {createApi, updateApi} from '@/api/admin/user'
 
 const RoleData = [
   {
-    id: '1',
+    id: '0',
     title: '管理员'
   },
   {
-    id: '2',
+    id: '1',
     title: '普通用户'
   },
   {
-    id: '3',
+    id: '2',
     title: '演示帐号'
   }
 ]
@@ -89,6 +89,7 @@ export default {
         nickname: undefined,
         email: undefined,
         mobile: undefined,
+        status: undefined
       },
       rules: {
         username: [{required: true, message: '请输入用户名', trigger: 'change'}],

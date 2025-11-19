@@ -24,10 +24,15 @@
           showTotal: (total) => `共${total}条数据`
         }"
       >
-        <span slot="status" slot-scope="text">
-          <a-tag :color="text === '1'? '#2db7f5':'#87d068'">
-            {{text === '1'? '借出':'已还'}}
-          </a-tag>
+        <span slot="status" slot-scope="text, record">
+          <template v-if="record.is_overdue">
+            <a-tag color="#ff4d4f">逾期</a-tag>
+          </template>
+          <template v-else>
+            <a-tag :color="text === '1'? '#2db7f5':'#87d068'">
+              {{text === '1'? '借出':'已还'}}
+            </a-tag>
+          </template>
         </span>
         <span slot="operation" class="operation" slot-scope="text, record">
           <a-space :size="16">

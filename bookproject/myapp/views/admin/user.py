@@ -133,6 +133,27 @@ def update(request):
 
 @api_view(['POST'])
 @authentication_classes([AdminTokenAuthtication])
+def reset_status(request):
+    """
+    管理员解除用户逾期/异常状态
+    """
+    if isDemoAdminUser(request):
+        return APIResponse(code=1, msg='演示帐号无法操作')
+
+    try:
+        pk = request.GET.get('id', -1)
+        user = User.objects.get(pk=pk)
+    except User.DoesNotExist:
+        return APIResponse(code=1, msg='对象不存在')
+
+    user.status = '0'
+    user.save(update_fields=['status'])
+    serializer = UserSerializer(user)
+    return APIResponse(code=0, msg='用户状态已恢复正常', data=serializer.data)
+
+
+@api_view(['POST'])
+@authentication_classes([AdminTokenAuthtication])
 def updatePwd(request):
     if isDemoAdminUser(request):
         return APIResponse(code=1, msg='演示帐号无法操作')

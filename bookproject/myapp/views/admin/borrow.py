@@ -1,6 +1,7 @@
 # Create your views here.
 import datetime
 
+from django.utils import timezone
 from rest_framework.decorators import api_view, authentication_classes
 
 from myapp.auth.authentication import AdminTokenAuthtication
@@ -8,6 +9,20 @@ from myapp.handler import APIResponse
 from myapp.models import Borrow, Book
 from myapp.permission.permission import isDemoAdminUser
 from myapp.serializers import BorrowSerializer
+
+
+def _clear_user_overdue_status(user):
+    """
+    如果用户不存在其他逾期记录，则自动恢复用户状态
+    """
+    still_overdue = Borrow.objects.filter(
+        user=user,
+        status='1',
+        expect_time__lt=timezone.now()
+    ).exists()
+    if not still_overdue and user.status == '2':
+        user.status = '0'
+        user.save(update_fields=['status'])
 
 
 @api_view(['GET'])
@@ -98,6 +113,9 @@ def return_book(request):
         book = Book.objects.get(pk=request.data['book'])
         book.repertory = book.repertory + 1
         book.save()
+
+        # 如无其它逾期记录，自动解除逾期状态
+        _clear_user_overdue_status(borrow.user)
 
         return APIResponse(code=0, msg='借书成功', data=serializer.data)
     else:

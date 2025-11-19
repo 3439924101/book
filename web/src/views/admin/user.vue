@@ -72,14 +72,28 @@ const columns = [
     dataIndex: 'role',
     key: 'role',
     align: 'center',
-    scopedSlots: { customRender: 'role' }
+    customRender: (text) => {
+      const mapper = {
+        '0': '管理员',
+        '1': '普通用户',
+        '2': '演示帐号'
+      }
+      return mapper[text] || text
+    }
   },
   {
     title: '状态',
     dataIndex: 'status',
     key: 'status',
     align: 'center',
-    customRender: (text) => text === '0' ? '正常' : '封号'
+    customRender: (text) => {
+      const mapper = {
+        '0': '正常',
+        '1': '封号',
+        '2': '逾期'
+      }
+      return mapper[text] || text
+    }
   },
   {
     title: '邮箱',

@@ -1,12 +1,42 @@
 # Create your views here.
 import datetime
 
+from django.utils import timezone
 from rest_framework.decorators import api_view, authentication_classes
 
 from myapp.auth.authentication import TokenAuthtication
 from myapp.handler import APIResponse
-from myapp.models import Borrow, Book
+from myapp.models import Borrow, Book, User
 from myapp.serializers import BorrowSerializer
+
+
+def _mark_user_overdue_if_needed(user):
+    """
+    检查用户是否存在逾期未归还的记录，如存在则将用户状态标记为逾期
+    """
+    has_overdue = Borrow.objects.filter(
+        user=user,
+        status='1',
+        expect_time__lt=timezone.now()
+    ).exists()
+    if has_overdue and user.status != '2':
+        user.status = '2'
+        user.save(update_fields=['status'])
+    return has_overdue
+
+
+def _clear_user_overdue_status(user):
+    """
+    如果用户不存在其他逾期记录，则自动恢复用户状态
+    """
+    still_overdue = Borrow.objects.filter(
+        user=user,
+        status='1',
+        expect_time__lt=timezone.now()
+    ).exists()
+    if not still_overdue and user.status == '2':
+        user.status = '0'
+        user.save(update_fields=['status'])
 
 
 @api_view(['GET'])
@@ -14,6 +44,13 @@ def list_api(request):
     if request.method == 'GET':
         userId = request.GET.get('userId', -1)
         borrowStatus = request.GET.get('borrowStatus', '')
+
+        if userId not in [-1, '-1']:
+            try:
+                user = User.objects.get(pk=userId)
+                _mark_user_overdue_if_needed(user)
+            except User.DoesNotExist:
+                pass
 
         borrows = Borrow.objects.all().filter(user=userId).filter(status__contains=borrowStatus).order_by('-borrow_time')
         serializer = BorrowSerializer(borrows, many=True)
@@ -30,6 +67,20 @@ def create(request):
     data = request.data.copy()
     if data['user'] is None or data['book'] is None:
         return APIResponse(code=1, msg='参数错误')
+
+    try:
+        user = User.objects.get(pk=data['user'])
+    except User.DoesNotExist:
+        return APIResponse(code=1, msg='用户不存在')
+
+    # 如果存在逾期记录，自动标记账户
+    if _mark_user_overdue_if_needed(user):
+        return APIResponse(code=1, msg='账号存在逾期未归还记录，已被限制借书，请联系管理员处理')
+
+    if user.status == '2':
+        return APIResponse(code=1, msg='账号处于逾期状态，无法借书，请联系管理员解除')
+    if user.status == '1':
+        return APIResponse(code=1, msg='账号已被封禁，无法借书')
 
     book = Book.objects.get(pk=data['book'])
     if book.repertory <= 0:
@@ -85,6 +136,9 @@ def return_book(request):
         # 加积分
         borrow.user.score = borrow.user.score + 1
         borrow.user.save()
+
+        # 如无其它逾期记录，自动解除逾期状态
+        _clear_user_overdue_status(borrow.user)
 
         return APIResponse(code=0, msg='还书成功', data=serializer.data)
     else:
