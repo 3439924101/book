@@ -44,8 +44,8 @@ env/
 
 # Project specific
 /bookproject/myapp/migrations
-/bookproject/bookproject/upload/
-/bookproject/upload/
+# /bookproject/bookproject/upload/  # 已移除，需要推送到远程仓库
+# /bookproject/upload/  # 已移除，需要推送到远程仓库
 /web/dist
 /web/node_modules
 
