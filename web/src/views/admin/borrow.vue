@@ -37,7 +37,8 @@
         <span slot="operation" class="operation" slot-scope="text, record">
           <a-space :size="16">
             <a :disabled="record.status === '2'" @click="handleReturn(record)">还书</a>
-            <a :disabled="record.delayed || record.status === '2'" @click="handleDelay(record)">延期</a>
+            <!-- 延期功能已移至前台系统 -->
+            <!-- <a :disabled="record.delayed || record.status === '2'" @click="handleDelay(record)">延期</a> -->
           </a-space>
         </span>
       </a-table>
@@ -46,7 +47,8 @@
 </template>
 
 <script>
-import {listApi, createApi, updateApi, returnBookApi, delayApi} from '@/api/admin/borrow'
+import {listApi, createApi, updateApi, returnBookApi} from '@/api/admin/borrow'
+// import {delayApi} from '@/api/admin/borrow'  // 延期功能已移至前台系统
 
 const columns = [
   {
@@ -153,24 +155,24 @@ export default {
         }
       })
     },
-    // 延期
-    handleDelay (record) {
-      const that = this
-      this.$confirm({
-        title: '确定延期?',
-        content: '延期30天',
-        onOk () {
-          delayApi({
-            id: record.id
-          }, {}).then(res => {
-            that.$message.success('延期成功')
-            that.getList()
-          }).catch(err => {
-            that.$message.error(err.msg || '延期失败')
-          })
-        }
-      })
-    }
+    // 延期功能已移至前台系统
+    // handleDelay (record) {
+    //   const that = this
+    //   this.$confirm({
+    //     title: '确定延期?',
+    //     content: '延期30天',
+    //     onOk () {
+    //       delayApi({
+    //         id: record.id
+    //       }, {}).then(res => {
+    //         that.$message.success('延期成功')
+    //         that.getList()
+    //       }).catch(err => {
+    //         that.$message.error(err.msg || '延期失败')
+    //       })
+    //     }
+    //   })
+    // }
   },
   mounted() {
     this.getList()

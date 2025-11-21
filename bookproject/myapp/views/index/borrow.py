@@ -149,24 +149,42 @@ def return_book(request):
 @api_view(['POST'])
 @authentication_classes([TokenAuthtication])
 def delay(request):
-
+    """
+    延期功能
+    要求：
+    - 只能延期"在借"状态的图书
+    - 不能延期"已还"状态的图书
+    - 不能延期"逾期"的图书
+    - 单次借阅中，一本图书只能延期一次
+    - 延期30天
+    """
     try:
         pk = request.GET.get('id', -1)
         borrow = Borrow.objects.get(pk=pk)
     except Borrow.DoesNotExist:
         return APIResponse(code=1, msg='对象不存在')
 
+    # 检查图书是否已还
+    if borrow.status == '2':
+        return APIResponse(code=1, msg='已还的图书无法延期')
+
+    # 检查图书是否逾期
+    if borrow.status == '1' and borrow.expect_time and borrow.expect_time < timezone.now():
+        return APIResponse(code=1, msg='逾期的图书无法延期')
+
+    # 检查是否已经延期过
     if borrow.delayed:
-        return APIResponse(code=1, msg='已超最大延期次数')
+        return APIResponse(code=1, msg='该图书已延期，无法再次延期')
+
+    # 执行延期操作
+    data = {
+        "delayed": True,
+        "expect_time": borrow.expect_time + datetime.timedelta(days=30)
+    }
+    serializer = BorrowSerializer(borrow, data=data)
+    if serializer.is_valid():
+        serializer.save()
+        return APIResponse(code=0, msg='延期成功', data=serializer.data)
     else:
-        data = {
-            "delayed": True,
-            "expect_time": borrow.expect_time + datetime.timedelta(days=30)
-        }
-        serializer = BorrowSerializer(borrow, data=data)
-        if serializer.is_valid():
-            serializer.save()
-            return APIResponse(code=0, msg='延期成功', data=serializer.data)
-        else:
-            print(serializer.errors)
-            return APIResponse(code=1, msg='延期失败')
+        print(serializer.errors)
+        return APIResponse(code=1, msg='延期失败')

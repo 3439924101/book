@@ -20,6 +20,15 @@
           </div>
           <div class="right">
             <a-popconfirm
+              v-if="item.status==='1' && !item.is_overdue && !item.delayed"
+              title="确定延期？"
+              ok-text="是"
+              cancel-text="否"
+              @confirm="handleDelay(item)"
+            >
+              <a-button size="small" style="margin-right: 12px;">延期</a-button>
+            </a-popconfirm>
+            <a-popconfirm
               v-if="item.status==='1'"
               title="确定还书？"
               ok-text="是"
@@ -72,6 +81,7 @@
 <script>
 import {listApi} from '@/api/index/borrow'
 import {returnBookApi} from '@/api/index/borrow'
+import {delayApi} from '@/api/index/borrow'
 
 export default {
   name: 'BorrowView',
@@ -132,6 +142,15 @@ export default {
         this.getBorrowList()
         this.$message.success('还书成功')
       }).catch(err => {
+        console.log(err)
+      })
+    },
+    handleDelay (item) {
+      delayApi({id: item.id}, {}).then(res => {
+        this.getBorrowList()
+        this.$message.success('延期成功，已延期30天')
+      }).catch(err => {
+        this.$message.error(err.msg || '延期失败')
         console.log(err)
       })
     },
