@@ -43,10 +43,10 @@ class TokenAuthtication(BaseAuthentication):
             判定条件：
                 1. 传了token 
                 2. 查到了该帐号 
-                3. 该帐号是普通用户（role='1'）或演示账号（role='2'），拒绝管理员（role='0'）
+                3. 该帐号必须是普通用户（role='1'），拒绝管理员（role='0'）和演示账号（role='2'）
                 4. token未过期（新增）
             """
-            if not token or users.count == 0 or users[0].role == '0':
+            if not token or users.count == 0 or users[0].role != '1':
                 raise exceptions.AuthenticationFailed("AUTH_FAIL_FRONT")
             
             # 检查token是否过期
