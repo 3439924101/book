@@ -15,10 +15,10 @@ class AdminTokenAuthtication(BaseAuthentication):
         判定条件：
             1. 传了adminToken 
             2. 查到了该帐号 
-            3. 该帐号必须是管理员（role='0'），拒绝普通用户（role='1'）和演示账号（role='2'）
+            3. 该帐号必须是管理员（role='0'）或演示账号（role='2'），拒绝普通用户（role='1'）
             4. admin_token未过期（新增）
         """
-        if not adminToken or users.count == 0 or users[0].role != '0':
+        if not adminToken or users.count == 0 or users[0].role == '1':
             raise exceptions.AuthenticationFailed("AUTH_FAIL_END")
         
         # 检查admin_token是否过期

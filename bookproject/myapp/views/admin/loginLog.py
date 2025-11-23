@@ -30,6 +30,9 @@ def create(request):
 @api_view(['POST'])
 @authentication_classes([AdminTokenAuthtication])
 def update(request):
+    if isDemoAdminUser(request):
+        return APIResponse(code=1, msg='演示帐号无法操作')
+    
     try:
         pk = request.GET.get('id', -1)
         loginLogs = LoginLog.objects.get(pk=pk)

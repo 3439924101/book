@@ -39,8 +39,8 @@ def admin_login(request):
     if len(users) > 0:
         user = users[0]
         
-        # 后台登录只允许管理员（role='0'），拒绝普通用户（role='1'）和演示账号（role='2'）
-        if user.role != '0':
+        # 后台登录允许管理员（role='0'）和演示账号（role='2'），拒绝普通用户（role='1'）
+        if user.role == '1':
             return APIResponse(code=1, msg='该帐号不是管理员账号，无法登录后台系统')
         
         # 使用UUID生成随机admin_token（解决token可预测问题）
