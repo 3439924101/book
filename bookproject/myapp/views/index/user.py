@@ -38,8 +38,9 @@ def login(request):
     if len(users) > 0:
         user = users[0]
 
-        if user.role in ['1', '3']:
-            return APIResponse(code=1, msg='该帐号为后台管理员帐号')
+        # 前台登录只允许普通用户（role='1'）和演示账号（role='2'），拒绝管理员（role='0'）
+        if user.role == '0':
+            return APIResponse(code=1, msg='该帐号为后台管理员帐号，请使用后台登录入口')
 
         # 使用UUID生成随机token（解决token可预测问题）
         new_token = str(uuid.uuid4()).replace('-', '')
