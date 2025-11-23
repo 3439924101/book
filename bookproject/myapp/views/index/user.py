@@ -80,8 +80,8 @@ def register(request):
     data = {
         'username': username,
         'password': password,
-        'role': 2,  # 角色2
-        'status': 0,
+        'role': '1',  # 普通用户
+        'status': '0',
     }
     data.update({'password': utils.md5value(request.data['password'])})
     serializer = UserSerializer(data=data)
