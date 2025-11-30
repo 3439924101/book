@@ -101,6 +101,7 @@ def count(request):
             'visit_data': visit_data
         }
         return APIResponse(code=0, msg='查询成功', data=data)
+    return None
 
 
 @api_view(['GET'])
@@ -136,3 +137,4 @@ def sysInfo(request):
         }
 
         return APIResponse(code=0, msg='查询成功', data=data)
+    return None
