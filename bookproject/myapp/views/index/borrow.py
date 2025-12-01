@@ -8,6 +8,7 @@ from myapp.auth.authentication import TokenAuthtication
 from myapp.handler import APIResponse
 from myapp.models import Borrow, Book, User
 from myapp.serializers import BorrowSerializer
+from myapp import utils
 
 
 def _mark_user_overdue_if_needed(user):
@@ -82,7 +83,12 @@ def create(request):
     if user.status == '1':
         return APIResponse(code=1, msg='账号已被封禁，无法借书')
 
-    book = Book.objects.get(pk=data['book'])
+    try:
+        book = Book.objects.get(pk=data['book'])
+    except Book.DoesNotExist:
+        utils.log_error(request, '对象不存在')
+        return APIResponse(code=1, msg='对象不存在')
+
     if book.repertory <= 0:
         return APIResponse(code=1, msg='库存不足')
 

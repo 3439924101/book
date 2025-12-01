@@ -313,7 +313,8 @@ export default {
       }
     },
     getRecommendBook () {
-      listBookList({sort: 'recommend'}).then(res => {
+      // 详情页的"热门推荐"始终使用热门排序，不区分用户登录状态
+      listBookList({sort: 'hot'}).then(res => {
         res.data.forEach((item, index) => {
           if (item.cover) {
             item.cover = this.$BASE_URL + item.cover
