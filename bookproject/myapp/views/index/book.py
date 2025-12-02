@@ -500,7 +500,23 @@ def detail(request):
         # 重新获取更新后的图书对象（包含更新后的pv值）
         book.refresh_from_db()
         serializer = DetailBookSerializer(book)
-        return APIResponse(code=0, msg='查询成功', data=serializer.data)
+        data = serializer.data
+        
+        # 检查当前用户是否已加入心愿单/已收藏
+        username = request.GET.get('username', None)
+        if username:
+            try:
+                user = User.objects.get(username=username)
+                data['is_in_wishlist'] = user in book.wish.all()
+                data['is_collected'] = user in book.collect.all()
+            except User.DoesNotExist:
+                data['is_in_wishlist'] = False
+                data['is_collected'] = False
+        else:
+            data['is_in_wishlist'] = False
+            data['is_collected'] = False
+        
+        return APIResponse(code=0, msg='查询成功', data=data)
 
 
 @api_view(['POST'])
@@ -543,14 +559,37 @@ def addWishUser(request):
             user = User.objects.get(username=username)
             book = Book.objects.get(pk=bookId)
 
-            if user not in book.wish.all():
+            # 切换功能：如果已在心愿单中，则移除；如果不在，则添加
+            # 注意：不管用户是否正在借阅该书，都可以使用心愿单功能
+            if user in book.wish.all():
+                # 移除心愿单
+                book.wish.remove(user)
+                book.wish_count -= 1
+                book.save()
+                serializer = BookSerializer(book)
+                data = serializer.data
+                data['is_in_wishlist'] = False
+                # 保留收藏状态
+                data['is_collected'] = user in book.collect.all()
+                return APIResponse(code=0, msg='已取消心愿单', data=data)
+            else:
+                # 加入心愿单
                 book.wish.add(user)
                 book.wish_count += 1
                 book.save()
+                serializer = BookSerializer(book)
+                data = serializer.data
+                data['is_in_wishlist'] = True
+                # 保留收藏状态
+                data['is_collected'] = user in book.collect.all()
+                return APIResponse(code=0, msg='已加入心愿单', data=data)
 
     except Book.DoesNotExist:
         utils.log_error(request, '操作失败')
         return APIResponse(code=1, msg='操作失败')
+    except User.DoesNotExist:
+        utils.log_error(request, '用户不存在')
+        return APIResponse(code=1, msg='用户不存在')
 
     serializer = BookSerializer(book)
     return APIResponse(code=0, msg='操作成功', data=serializer.data)
@@ -603,14 +642,36 @@ def addCollectUser(request):
             user = User.objects.get(username=username)
             book = Book.objects.get(pk=bookId)
 
-            if user not in book.collect.all():
+            # 切换功能：如果已收藏，则取消收藏；如果未收藏，则收藏
+            if user in book.collect.all():
+                # 取消收藏
+                book.collect.remove(user)
+                book.collect_count -= 1
+                book.save()
+                serializer = DetailBookSerializer(book)
+                data = serializer.data
+                data['is_collected'] = False
+                # 保留心愿单状态
+                data['is_in_wishlist'] = user in book.wish.all()
+                return APIResponse(code=0, msg='已取消收藏', data=data)
+            else:
+                # 收藏
                 book.collect.add(user)
                 book.collect_count += 1
                 book.save()
+                serializer = DetailBookSerializer(book)
+                data = serializer.data
+                data['is_collected'] = True
+                # 保留心愿单状态
+                data['is_in_wishlist'] = user in book.wish.all()
+                return APIResponse(code=0, msg='已收藏', data=data)
 
     except Book.DoesNotExist:
         utils.log_error(request, '操作失败')
         return APIResponse(code=1, msg='操作失败')
+    except User.DoesNotExist:
+        utils.log_error(request, '用户不存在')
+        return APIResponse(code=1, msg='用户不存在')
 
     serializer = DetailBookSerializer(book)
     return APIResponse(code=0, msg='操作成功', data=serializer.data)

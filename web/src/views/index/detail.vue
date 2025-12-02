@@ -45,26 +45,26 @@
               </div>
             </div>
             <div class="book-counts hidden-sm">
-              <div class="count-item flex-view pointer" @click="addToWish()">
+              <div class="count-item flex-view pointer" @click="addToWish()" :class="{'active': detailData.is_in_wishlist}">
                 <div class="count-img">
                   <img src="@/assets/images/want-read-hover.svg">
                 </div>
                 <div class="count-box flex-view">
                   <div class="count-text-box">
-                    <span class="count-title">加入心愿单</span>
+                    <span class="count-title">{{ detailData.is_in_wishlist ? '取消心愿单' : '加入心愿单' }}</span>
                   </div>
                   <div class="count-num-box">
                     <span class="num-text">{{ detailData.wish_count }}</span>
                   </div>
                 </div>
               </div>
-              <div class="count-item flex-view pointer" @click="collect()">
+              <div class="count-item flex-view pointer" @click="collect()" :class="{'active': detailData.is_collected}">
                 <div class="count-img">
                   <img src="@/assets/images/recommend-hover.svg">
                 </div>
                 <div class="count-box flex-view">
                   <div class="count-text-box">
-                    <span class="count-title">收藏</span>
+                    <span class="count-title">{{ detailData.is_collected ? '取消收藏' : '收藏' }}</span>
                   </div>
                   <div class="count-num-box">
                     <span class="num-text">{{ detailData.collect_count }}</span>
@@ -304,9 +304,21 @@ export default {
       this.tabUnderLeft = 6 + 58 * index
     },
     getBookDetail () {
-      detailApi({id: this.bookId}).then(res => {
+      let username = this.$store.state.user.username
+      let params = {id: this.bookId}
+      if (username) {
+        params.username = username
+      }
+      detailApi(params).then(res => {
         this.detailData = res.data
         this.detailData.cover = this.$BASE_URL + this.detailData.cover
+        // 确保状态字段存在
+        if (this.detailData.is_in_wishlist === undefined) {
+          this.detailData.is_in_wishlist = false
+        }
+        if (this.detailData.is_collected === undefined) {
+          this.detailData.is_collected = false
+        }
       }).catch(err => {
         this.$message.error('获取详情失败')
       })
@@ -315,11 +327,24 @@ export default {
       let username = this.$store.state.user.username
       if (username) {
         addWishUserApi({bookId: this.bookId, username: username}).then(res => {
+          // 保留原有的cover路径
+          const oldCover = this.detailData ? this.detailData.cover : null
           this.detailData = res.data
-          this.detailData.cover = this.$BASE_URL + this.detailData.cover
-          this.$message.success('加入成功')
+          this.detailData.cover = oldCover || this.$BASE_URL + this.detailData.cover
+          // 确保状态字段存在
+          if (res.data.is_in_wishlist !== undefined) {
+            this.detailData.is_in_wishlist = res.data.is_in_wishlist
+          }
+          if (res.data.is_collected !== undefined) {
+            this.detailData.is_collected = res.data.is_collected
+          }
+          this.$message.success(res.msg || '操作成功')
         }).catch(err => {
-          console.log('操作失败')
+          if (err.response && err.response.data && err.response.data.msg) {
+            this.$message.error(err.response.data.msg)
+          } else {
+            this.$message.error('操作失败')
+          }
         })
       } else {
         this.$message.warn('请先登录')
@@ -329,11 +354,24 @@ export default {
       let username = this.$store.state.user.username
       if (username) {
         addCollectUserApi({bookId: this.bookId, username: username}).then(res => {
-          this.$message.success('收藏成功')
+          // 保留原有的cover路径
+          const oldCover = this.detailData ? this.detailData.cover : null
           this.detailData = res.data
-          this.detailData.cover = this.$BASE_URL + this.detailData.cover
+          this.detailData.cover = oldCover || this.$BASE_URL + this.detailData.cover
+          // 确保状态字段存在
+          if (res.data.is_collected !== undefined) {
+            this.detailData.is_collected = res.data.is_collected
+          }
+          if (res.data.is_in_wishlist !== undefined) {
+            this.detailData.is_in_wishlist = res.data.is_in_wishlist
+          }
+          this.$message.success(res.msg || '操作成功')
         }).catch(err => {
-          console.log('收藏失败')
+          if (err.response && err.response.data && err.response.data.msg) {
+            this.$message.error(err.response.data.msg)
+          } else {
+            this.$message.error('操作失败')
+          }
         })
       } else {
         this.$message.warn('请先登录')

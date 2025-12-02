@@ -91,6 +91,7 @@ urlpatterns = [
     path('index/comment/like', views.index.comment.like),
     path('index/borrow/list', views.index.borrow.list_api),
     path('index/borrow/create', views.index.borrow.create),
+    path('index/borrow/batch_create', views.index.borrow.batch_create),
     path('index/borrow/return_book', views.index.borrow.return_book),
     path('index/borrow/delay', views.index.borrow.delay),
     path('index/address/list', views.index.address.list_api),

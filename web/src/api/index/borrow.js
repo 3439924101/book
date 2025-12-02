@@ -6,6 +6,7 @@ import axios from '@/utils/request.js'
 const api = {
   listApi: '/myapp/index/borrow/list',
   createApi: '/myapp/index/borrow/create',
+  batchCreateApi: '/myapp/index/borrow/batch_create',
   returnBookApi: '/myapp/index/borrow/return_book',
   delayApi: '/myapp/index/borrow/delay'
 }
@@ -18,6 +19,17 @@ export const listApi = function (params) {
     url: api.listApi,
     method: 'get',
     params: params
+  })
+}
+
+/**
+ * 批量借阅（从心愿单）
+ */
+export const batchBorrowApi = function (data) {
+  return axios({
+    url: api.batchCreateApi,
+    method: 'post',
+    data: data
   })
 }
 

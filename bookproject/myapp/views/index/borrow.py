@@ -165,6 +165,136 @@ def return_book(request):
 
 @api_view(['POST'])
 @authentication_classes([TokenAuthtication])
+def batch_create(request):
+    """
+    批量借阅接口（从心愿单批量付费）
+    """
+    data = request.data.copy()
+    book_ids = data.get('bookIds', [])
+    
+    if not book_ids or not isinstance(book_ids, list):
+        return APIResponse(code=1, msg='参数错误：缺少图书ID列表')
+    
+    if len(book_ids) == 0:
+        return APIResponse(code=1, msg='请选择要借阅的图书')
+    
+    try:
+        user = request.user
+    except AttributeError:
+        return APIResponse(code=1, msg='用户未登录')
+    
+    # 检查用户状态
+    if _mark_user_overdue_if_needed(user):
+        return APIResponse(code=1, msg='账号存在逾期未归还记录，已被限制借书，请联系管理员处理')
+    
+    if user.status == '2':
+        return APIResponse(code=1, msg='账号处于逾期状态，无法借书，请联系管理员解除')
+    if user.status == '1':
+        return APIResponse(code=1, msg='账号已被封禁，无法借书')
+    
+    # 获取所有图书
+    books = Book.objects.filter(id__in=book_ids)
+    if books.count() != len(book_ids):
+        return APIResponse(code=1, msg='部分图书不存在')
+    
+    # 检查库存和积分
+    success_books = []
+    failed_books = []
+    total_points_needed = 0
+    
+    for book in books:
+        # 检查库存
+        if book.repertory <= 0:
+            failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '库存不足'})
+            continue
+        
+        # 检查是否已借阅
+        existing_borrow = Borrow.objects.filter(book=book.id, user=user.id, status='1').first()
+        if existing_borrow:
+            failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '您已经借过该书了'})
+            continue
+        
+        # 计算所需积分
+        try:
+            price_value = float(book.price) if book.price else 0
+        except (ValueError, TypeError):
+            price_value = 0
+        borrow_points = int(price_value * 10)
+        total_points_needed += borrow_points
+        
+        success_books.append({
+            'book': book,
+            'points': borrow_points
+        })
+    
+    # 检查总积分是否足够
+    if user.score < total_points_needed:
+        return APIResponse(code=1, msg=f'积分不足，需要 {total_points_needed} 积分，当前积分：{user.score}')
+    
+    # 执行批量借阅
+    create_time = datetime.datetime.now()
+    success_count = 0
+    actual_points_deducted = 0
+    
+    for item in success_books:
+        book = item['book']
+        borrow_points = item['points']
+        
+        try:
+            # 再次检查库存（防止并发问题）
+            book.refresh_from_db()
+            if book.repertory <= 0:
+                failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '库存不足'})
+                continue
+            
+            # 再次检查是否已借阅（防止并发问题）
+            existing_borrow = Borrow.objects.filter(book=book.id, user=user.id, status='1').first()
+            if existing_borrow:
+                failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '您已经借过该书了'})
+                continue
+            
+            # 创建借阅记录
+            borrow_data = {
+                'user': user.id,
+                'book': book.id,
+                'status': '1',
+                'delayed': False,
+                'create_time': create_time,
+                'expect_time': create_time + datetime.timedelta(days=60)
+            }
+            serializer = BorrowSerializer(data=borrow_data)
+            if serializer.is_valid():
+                serializer.save()
+                # 减库存
+                book.repertory = book.repertory - 1
+                book.save()
+                # 累计扣除的积分
+                actual_points_deducted += borrow_points
+                # 从心愿单中移除
+                if user in book.wish.all():
+                    book.wish.remove(user)
+                    book.wish_count = max(0, book.wish_count - 1)
+                    book.save()
+                success_count += 1
+            else:
+                failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '借阅失败：数据验证失败'})
+        except Exception as e:
+            failed_books.append({'book_id': book.id, 'title': book.title, 'reason': f'借阅失败：{str(e)}'})
+    
+    # 统一扣除积分
+    if success_count > 0 and actual_points_deducted > 0:
+        user.score = user.score - actual_points_deducted
+        user.save(update_fields=['score'])
+    
+    return APIResponse(code=0, msg=f'成功借阅 {success_count} 本图书', data={
+        'success_count': success_count,
+        'failed_count': len(failed_books),
+        'failed_books': failed_books
+    })
+
+
+@api_view(['POST'])
+@authentication_classes([TokenAuthtication])
 def delay(request):
     """
     延期功能
