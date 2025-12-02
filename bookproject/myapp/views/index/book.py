@@ -566,7 +566,7 @@ def addWishUser(request):
                 book.wish.remove(user)
                 book.wish_count -= 1
                 book.save()
-                serializer = BookSerializer(book)
+                serializer = DetailBookSerializer(book)
                 data = serializer.data
                 data['is_in_wishlist'] = False
                 # 保留收藏状态
@@ -577,7 +577,7 @@ def addWishUser(request):
                 book.wish.add(user)
                 book.wish_count += 1
                 book.save()
-                serializer = BookSerializer(book)
+                serializer = DetailBookSerializer(book)
                 data = serializer.data
                 data['is_in_wishlist'] = True
                 # 保留收藏状态
