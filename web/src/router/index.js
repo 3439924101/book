@@ -195,6 +195,11 @@ const constantRouterMap = [
         component: () => import('@/views/admin/user')
       },
       {
+        path: 'recharge',
+        name: 'recharge',
+        component: () => import('@/views/admin/recharge')
+      },
+      {
         path: 'sysInfo',
         name: 'sysInfo',
         component: () => import('@/views/admin/sys-info')

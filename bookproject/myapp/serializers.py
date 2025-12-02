@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.utils import timezone
 
 from myapp.models import Book, Classification, Tag, User, Comment, Record, LoginLog, Borrow, BorrowLog, OpLog, Banner, \
-    Ad, Notice, ErrorLog, Address
+    Ad, Notice, ErrorLog, Address, RechargeOrder
 
 
 class ClassificationSerializer(serializers.ModelSerializer):
@@ -114,6 +114,16 @@ class OpLogSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OpLog
+        fields = '__all__'
+
+
+class RechargeOrderSerializer(serializers.ModelSerializer):
+    create_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False)
+    pay_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False)
+    username = serializers.ReadOnlyField(source='user.username')
+
+    class Meta:
+        model = RechargeOrder
         fields = '__all__'
 
 

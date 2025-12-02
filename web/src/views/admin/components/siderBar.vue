@@ -87,6 +87,10 @@ export default {
           title: '用户管理'
         },
         {
+          key: '/admin/recharge',
+          title: '充值记录'
+        },
+        {
           key: '/admin/banner',
           title: '运营管理',
           children: [

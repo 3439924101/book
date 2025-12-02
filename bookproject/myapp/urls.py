@@ -52,6 +52,7 @@ urlpatterns = [
     path('admin/loginLog/delete', views.admin.loginLog.delete),
     path('admin/opLog/list', views.admin.opLog.list_api),
     path('admin/errorLog/list', views.admin.errorLog.list_api),
+    path('admin/recharge/list', views.admin.recharge.list_api),
     path('admin/user/list', views.admin.user.list_api),
     path('admin/user/create', views.admin.user.create),
     path('admin/user/update', views.admin.user.update),

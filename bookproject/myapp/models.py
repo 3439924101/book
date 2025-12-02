@@ -185,6 +185,30 @@ class BorrowLog(models.Model):
         db_table = "b_borrow_log"
 
 
+class RechargeOrder(models.Model):
+    """充值订单表"""
+    STATUS_CHOICES = (
+        ('pending', '待支付'),
+        ('paid', '已支付'),
+        ('failed', '支付失败'),
+        ('cancelled', '已取消'),
+    )
+    id = models.BigAutoField(primary_key=True)
+    order_no = models.CharField(max_length=64, unique=True, null=True)  # 订单号
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, related_name='user_recharge')
+    amount = models.DecimalField(max_digits=10, decimal_places=2, null=True)  # 充值金额
+    points = models.IntegerField(null=True)  # 获得的积分
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='paid')  # 订单状态
+    payment_type = models.CharField(max_length=20, default='simulated', null=True)  # 支付方式：simulated/wechat/alipay
+    payment_order_id = models.CharField(max_length=128, blank=True, null=True)  # 支付平台订单号
+    is_simulated = models.BooleanField(default=True)  # 是否为模拟充值
+    create_time = models.DateTimeField(auto_now_add=True, null=True)
+    pay_time = models.DateTimeField(null=True)  # 支付时间
+
+    class Meta:
+        db_table = "b_recharge_order"
+
+
 class Banner(models.Model):
     id = models.BigAutoField(primary_key=True)
     image = models.ImageField(upload_to='banner/', null=True)
