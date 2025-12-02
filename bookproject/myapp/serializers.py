@@ -111,6 +111,7 @@ class BorrowSerializer(serializers.ModelSerializer):
     username = serializers.ReadOnlyField(source='user.username')
     title = serializers.ReadOnlyField(source='book.title')
     cover = serializers.FileField(source='book.cover', required=False)
+    price = serializers.ReadOnlyField(source='book.price')
     is_overdue = serializers.SerializerMethodField()
 
     class Meta:

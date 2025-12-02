@@ -24,6 +24,15 @@
           showTotal: (total) => `共${total}条数据`
         }"
       >
+        <span slot="price" slot-scope="text, record">
+          <template v-if="record.price">
+            <div>{{record.price}}元</div>
+            <div style="color: #8c8c8c; font-size: 12px;">({{getBorrowPoints(record.price)}}积分)</div>
+          </template>
+          <template v-else>
+            <span style="color: #52c41a;">免费</span>
+          </template>
+        </span>
         <span slot="status" slot-scope="text, record">
           <template v-if="record.is_overdue">
             <a-tag color="#ff4d4f">逾期</a-tag>
@@ -68,6 +77,13 @@ const columns = [
     dataIndex: 'title',
     key: 'title',
     align: 'center'
+  },
+  {
+    title: '价格',
+    dataIndex: 'price',
+    key: 'price',
+    align: 'center',
+    scopedSlots: {customRender: 'price'}
   },
   {
     title: '状态',
@@ -117,6 +133,18 @@ export default {
     }
   },
   methods: {
+    getBorrowPoints(price) {
+      // price字段存储的是价格（元），1元=10积分
+      if (!price) {
+        return 0
+      }
+      try {
+        const priceValue = parseFloat(price) || 0
+        return Math.floor(priceValue * 10)  // 价格转积分：1元=10积分
+      } catch (e) {
+        return 0
+      }
+    },
     getList() {
       this.loading = true
       listApi().then(res => {

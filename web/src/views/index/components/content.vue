@@ -39,6 +39,18 @@
           </span>
           <span :style="{left: tabUnderLeft + 'px'}" class="tab-underline"></span>
         </div>
+        <div v-if="selectTabIndex === 4" class="price-sort-view">
+          <span class="price-sort-tab"
+                :class="priceSortOrder === 'asc' ? 'price-sort-select' : ''"
+                @click="selectPriceSort('asc')">
+            按照价格升序
+          </span>
+          <span class="price-sort-tab"
+                :class="priceSortOrder === 'desc' ? 'price-sort-select' : ''"
+                @click="selectPriceSort('desc')">
+            按照价格降序
+          </span>
+        </div>
       </div>
       <a-spin :spinning="loading" style="min-height: 260px;">
         <div class="pc-book-list flex-view">
@@ -89,9 +101,10 @@ export default {
       tagData: [],
       loading: false,
 
-      tabData: ['最新', '最热', '推荐'],
+      tabData: ['最新', '最热', '推荐', '免费', '付费'],
       selectTabIndex: 0,
       tabUnderLeft: 12,
+      priceSortOrder: 'asc',  // 'asc' 升序, 'desc' 降序
 
       bookData: [],
       pageData: [],
@@ -124,15 +137,60 @@ export default {
     onSelect (selectedKeys) {
       this.selectedKeys = selectedKeys
       console.log(this.selectedKeys[0])
-      if (this.selectedKeys.length > 0) {
-        this.getBookList({c: this.getSelectedKey()})
-      }
       this.selectTagId = -1
+      
+      // 构建查询参数，保持当前的价格筛选和排序
+      const data = {}
+      if (this.selectTabIndex === 3) {
+        // 免费
+        data['price_filter'] = 'free'
+        data['sort'] = 'recent'
+      } else if (this.selectTabIndex === 4) {
+        // 付费
+        data['price_filter'] = 'paid'
+        data['price_sort'] = this.priceSortOrder
+      } else if (this.selectTabIndex === 0) {
+        data['sort'] = 'recent'
+      } else if (this.selectTabIndex === 1) {
+        data['sort'] = 'hot'
+      } else if (this.selectTabIndex === 2) {
+        data['sort'] = 'recommend'
+        if (this.$store.state.user.userId) {
+          data['userId'] = this.$store.state.user.userId
+        }
+      }
+      
+      if (this.selectedKeys.length > 0) {
+        data['c'] = this.getSelectedKey()
+      }
+      this.getBookList(data)
     },
     clickTag (index) {
       this.selectedKeys = []
       this.selectTagId = index
-      this.getBookList({tag: this.selectTagId})
+      
+      // 构建查询参数，保持当前的价格筛选和排序
+      const data = {tag: this.selectTagId}
+      if (this.selectTabIndex === 3) {
+        // 免费
+        data['price_filter'] = 'free'
+        data['sort'] = 'recent'
+      } else if (this.selectTabIndex === 4) {
+        // 付费
+        data['price_filter'] = 'paid'
+        data['price_sort'] = this.priceSortOrder
+      } else if (this.selectTabIndex === 0) {
+        data['sort'] = 'recent'
+      } else if (this.selectTabIndex === 1) {
+        data['sort'] = 'hot'
+      } else if (this.selectTabIndex === 2) {
+        data['sort'] = 'recommend'
+        if (this.$store.state.user.userId) {
+          data['userId'] = this.$store.state.user.userId
+        }
+      }
+      
+      this.getBookList(data)
     },
     search () {
       const keyword = this.$refs.keyword.value
@@ -143,22 +201,66 @@ export default {
     //   this.$refs.keyword.value = ''
     //   this.search()
     // },
-    // 最新|最热|推荐
+    // 最新|最热|推荐|免费|付费
     selectTab (index) {
       this.selectTabIndex = index
       this.tabUnderLeft = 12 + 53 * index
       console.log(this.selectTabIndex)
-      let sort = (index === 0 ? 'recent' : index === 1 ? 'hot' : 'recommend')
-      const data = {sort: sort}
+      
+      const data = {}
+      
+      // 处理排序和价格筛选
+      if (index === 0) {
+        // 最新
+        data['sort'] = 'recent'
+      } else if (index === 1) {
+        // 最热
+        data['sort'] = 'hot'
+      } else if (index === 2) {
+        // 推荐
+        data['sort'] = 'recommend'
+        // 如果是推荐，传递用户ID（如果已登录）
+        if (this.$store.state.user.userId) {
+          data['userId'] = this.$store.state.user.userId
+        }
+      } else if (index === 3) {
+        // 免费
+        data['sort'] = 'recent'  // 免费默认按最新排序
+        data['price_filter'] = 'free'
+      } else if (index === 4) {
+        // 付费
+        data['price_filter'] = 'paid'
+        data['price_sort'] = this.priceSortOrder  // 使用当前选择的价格排序方式
+      }
+      
+      // 添加分类或标签筛选（不能同时选择）
       if (this.selectTagId !== -1) {
         data['tag'] = this.selectTagId
       } else {
         data['c'] = this.getSelectedKey()
       }
-      // 如果是推荐，传递用户ID（如果已登录）
-      if (sort === 'recommend' && this.$store.state.user.userId) {
-        data['userId'] = this.$store.state.user.userId
+      
+      this.getBookList(data)
+    },
+    selectPriceSort (order) {
+      // 只在"付费"选项下有效
+      if (this.selectTabIndex !== 4) {
+        return
       }
+      this.priceSortOrder = order
+      
+      // 构建查询参数，保持当前的分类/标签筛选
+      const data = {
+        price_filter: 'paid',
+        price_sort: order
+      }
+      
+      if (this.selectTagId !== -1) {
+        data['tag'] = this.selectTagId
+      } else {
+        data['c'] = this.getSelectedKey()
+      }
+      
       this.getBookList(data)
     },
     handleDetail (item) {
@@ -436,6 +538,31 @@ li {
     align-items: center;
     height: 40px;
     line-height: 40px;
+    
+    .price-sort-view {
+      display: flex;
+      gap: 16px;
+      
+      .price-sort-tab {
+        color: #999;
+        font-size: 14px;
+        cursor: pointer;
+        padding: 4px 8px;
+        border-radius: 4px;
+        transition: all 0.3s;
+        
+        &:hover {
+          color: #4684e2;
+          background: #f0f5ff;
+        }
+        
+        &.price-sort-select {
+          color: #4684e2;
+          font-weight: 600;
+          background: #e6f7ff;
+        }
+      }
+    }
 
     .type-view {
       position: relative;

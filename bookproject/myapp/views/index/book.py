@@ -1,6 +1,7 @@
 # Create your views here.
 from django.db import connection
-from django.db.models import F, Q, Count
+from django.db.models import F, Q, Count, Case, When, Value, IntegerField, FloatField
+from django.db.models.functions import Cast, Coalesce, NullIf
 from rest_framework.decorators import api_view, authentication_classes
 from collections import defaultdict
 
@@ -348,6 +349,8 @@ def list_api(request):
         c = request.GET.get("c", None)
         tag = request.GET.get("tag", None)
         sort = request.GET.get("sort", 'recent')
+        price_filter = request.GET.get("price_filter", None)  # 'free' 或 'paid'
+        price_sort = request.GET.get("price_sort", None)  # 'asc' 升序 或 'desc' 降序
 
         # 排序方式
         order = '-create_time'
@@ -380,12 +383,24 @@ def list_api(request):
                         books = hybrid_recommend(user_id, top_n=50)
                         msg = '推荐成功（混合推荐）'
                     
+                    # 应用价格筛选
+                    if price_filter == 'free':
+                        books = books.filter(Q(price__isnull=True) | Q(price='') | Q(price='0'))
+                    elif price_filter == 'paid':
+                        books = books.exclude(Q(price__isnull=True) | Q(price='') | Q(price='0'))
+                    
                     if books.exists():
                         serializer = ListBookSerializer(books, many=True)
                         return APIResponse(code=0, msg=msg, data=serializer.data)
                     else:
                         # 如果用户没有历史数据，返回热门图书
-                        books = Book.objects.filter(status='0').order_by('-pv')[:50]
+                        books = Book.objects.filter(status='0')
+                        # 应用价格筛选
+                        if price_filter == 'free':
+                            books = books.filter(Q(price__isnull=True) | Q(price='') | Q(price='0'))
+                        elif price_filter == 'paid':
+                            books = books.exclude(Q(price__isnull=True) | Q(price='') | Q(price='0'))
+                        books = books.order_by('-pv')[:50]
                         serializer = ListBookSerializer(books, many=True)
                         return APIResponse(code=0, msg='推荐成功（基于热门）', data=serializer.data)
                 except (ValueError, User.DoesNotExist):
@@ -395,8 +410,22 @@ def list_api(request):
                 # 未登录用户，使用热门排序
                 order = '-pv'
 
+        # 基础查询集
+        books = Book.objects.filter(status='0')  # 只显示上架的图书
+        
+        # 价格筛选
+        from django.db.models import Q
+        if price_filter == 'free':
+            # 免费：价格为0或null或空字符串
+            books = books.filter(Q(price__isnull=True) | Q(price='') | Q(price='0'))
+        elif price_filter == 'paid':
+            # 付费：价格大于0（排除null、空字符串和'0'）
+            books = books.exclude(Q(price__isnull=True) | Q(price='') | Q(price='0'))
+        
+        # 关键字搜索
         if keyword:
-            books = Book.objects.filter(title__contains=keyword).order_by(order)
+            books = books.filter(title__contains=keyword)
+        # 分类筛选
         elif c and int(c) > -1:
             ids = [c]
             classifications = Classification.objects.filter(pid=c)
@@ -406,15 +435,49 @@ def list_api(request):
                 # 添加二级分类的id
                 ids.append(item['id'])
             print(ids)
-
-            books = Book.objects.filter(classification_id__in=ids).order_by(order)
-
+            books = books.filter(classification_id__in=ids)
+        # 标签筛选
         elif tag:
-            tag = Tag.objects.get(id=tag)
-            print(tag)
-            books = tag.book_set.all().order_by(order)
+            tag_obj = Tag.objects.get(id=tag)
+            print(tag_obj)
+            books = books.filter(tag=tag_obj)
+        
+        # 应用排序
+        if price_sort:
+            # 价格排序：将price字段转换为数字进行排序
+            # 使用数据库的CAST函数将字符串转换为数字
+            # MySQL使用DECIMAL，SQLite使用REAL，PostgreSQL使用NUMERIC
+            try:
+                # 尝试MySQL/SQLite兼容的语法
+                if price_sort == 'asc':
+                    # 升序：按价格升序
+                    books = books.extra(
+                        select={'price_numeric': "CAST(COALESCE(NULLIF(price, ''), '0') AS DECIMAL(10,2))"}
+                    ).order_by('price_numeric', 'id')
+                elif price_sort == 'desc':
+                    # 降序：按价格降序
+                    books = books.extra(
+                        select={'price_numeric': "CAST(COALESCE(NULLIF(price, ''), '0') AS DECIMAL(10,2))"}
+                    ).order_by('-price_numeric', 'id')
+            except Exception as e:
+                # 如果DECIMAL不支持，尝试REAL（SQLite）
+                print(f"Price sort error: {e}, trying REAL")
+                try:
+                    if price_sort == 'asc':
+                        books = books.extra(
+                            select={'price_numeric': "CAST(COALESCE(NULLIF(price, ''), '0') AS REAL)"}
+                        ).order_by('price_numeric', 'id')
+                    elif price_sort == 'desc':
+                        books = books.extra(
+                            select={'price_numeric': "CAST(COALESCE(NULLIF(price, ''), '0') AS REAL)"}
+                        ).order_by('-price_numeric', 'id')
+                except Exception as e2:
+                    # 如果都失败，使用普通排序
+                    print(f"Price sort fallback error: {e2}, using default order")
+                    books = books.order_by(order)
         else:
-            books = Book.objects.all().defer('wish').order_by(order)
+            # 普通排序
+            books = books.order_by(order)
 
         serializer = ListBookSerializer(books, many=True)
         return APIResponse(code=0, msg='查询成功', data=serializer.data)
