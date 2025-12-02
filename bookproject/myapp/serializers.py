@@ -5,6 +5,18 @@ from myapp.models import Book, Classification, Tag, User, Comment, Record, Login
     Ad, Notice, ErrorLog, Address
 
 
+class ClassificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Classification
+        fields = '__all__'
+
+
+class TagSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Tag
+        fields = '__all__'
+
+
 class BookSerializer(serializers.ModelSerializer):
     # 额外字段
     classification_title = serializers.ReadOnlyField(source='classification.title')
@@ -16,6 +28,7 @@ class BookSerializer(serializers.ModelSerializer):
 class DetailBookSerializer(serializers.ModelSerializer):
     # 额外字段
     classification_title = serializers.ReadOnlyField(source='classification.title')
+    tag = TagSerializer(many=True, read_only=True)
 
     class Meta:
         model = Book
@@ -39,18 +52,6 @@ class ListBookSerializer(serializers.ModelSerializer):
         model = Book
         # 排除字段
         exclude = ('wish', 'collect', 'description',)
-
-
-class ClassificationSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Classification
-        fields = '__all__'
-
-
-class TagSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Tag
-        fields = '__all__'
 
 
 class UserSerializer(serializers.ModelSerializer):

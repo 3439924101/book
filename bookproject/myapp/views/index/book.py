@@ -499,7 +499,7 @@ def detail(request):
         Book.objects.filter(pk=pk).update(pv=F('pv') + 1)
         # 重新获取更新后的图书对象（包含更新后的pv值）
         book.refresh_from_db()
-        serializer = BookSerializer(book)
+        serializer = DetailBookSerializer(book)
         return APIResponse(code=0, msg='查询成功', data=serializer.data)
 
 

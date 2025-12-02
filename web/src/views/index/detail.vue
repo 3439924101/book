@@ -28,6 +28,20 @@
                   <span>分类：</span>
                   <span class="name">{{ detailData.classification_title }}</span>
                 </div>
+                <div class="tags-view flex-view">
+                  <span class="tags-label">标签：</span>
+                  <div class="tags-list">
+                    <span 
+                      v-if="detailData.tag && detailData.tag.length > 0"
+                      v-for="tag in detailData.tag" 
+                      :key="tag.id" 
+                      class="tag-item"
+                    >
+                      {{ tag.title }}
+                    </span>
+                    <span v-else class="tags-empty">暂无标签</span>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="book-counts hidden-sm">
@@ -603,6 +617,47 @@ export default {
     .name {
       color: #315c9e;
       white-space: normal;
+    }
+  }
+
+  .tags-view {
+    line-height: 18px;
+    font-size: 14px;
+    margin: 8px 0;
+    -webkit-box-align: start;
+    -ms-flex-align: start;
+    align-items: flex-start;
+    -webkit-box-pack: start;
+    -ms-flex-pack: start;
+    justify-content: flex-start;
+
+    .tags-label {
+      color: #152844;
+      margin-right: 8px;
+      white-space: nowrap;
+    }
+
+    .tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+
+      .tag-item {
+        display: inline-block;
+        padding: 2px 8px;
+        background: #e6f7ff;
+        color: #4684e2;
+        border-radius: 4px;
+        font-size: 12px;
+        line-height: 20px;
+        border: 1px solid #91d5ff;
+      }
+
+      .tags-empty {
+        color: #999;
+        font-size: 12px;
+        font-style: italic;
+      }
     }
   }
 
