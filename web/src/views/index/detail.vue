@@ -94,21 +94,32 @@
                 <div class="name">
                   <span>库存：{{detailData.repertory}}</span>
                 </div>
+                <div v-if="detailData.price !== undefined && detailData.price !== null" class="points-info">
+                  <span class="points-label">借阅需要：</span>
+                  <span class="points-value" :class="{ 'free': getBorrowPoints() === 0, 'insufficient': userScore < getBorrowPoints() }">
+                    {{getBorrowPoints() === 0 ? '免费' : getBorrowPoints() + ' 积分' + (getBorrowPoints() > 0 ? '（' + detailData.price + '元）' : '')}}
+                  </span>
+                </div>
+                <div v-if="$store.state.user.userId" class="user-points-info">
+                  <span class="points-label">我的积分：</span>
+                  <span class="points-value">{{userScore}}</span>
+                </div>
                 <div class="price">
                   <!--                  <span  class="price-text">¥ 34.9</span>-->
                   <!---->
-                  <a-popconfirm
-                    title="确定借阅？"
-                    ok-text="是"
-                    cancel-text="否"
-                    @confirm="handleBorrow(detailData)"
+                  <button 
+                    v-if="detailData"
+                    class="buy-btn" 
+                    :disabled="isInsufficientPoints"
+                    @click="handleBorrowClick(detailData)"
                   >
-                    <button class="buy-btn">
-                        <img src="@/assets/images/add.svg" />
-                        <span>借阅</span>
-                    </button>
-
-                  </a-popconfirm>
+                    <img src="@/assets/images/add.svg" />
+                    <span>借阅</span>
+                  </button>
+                  <button v-else class="buy-btn" disabled>
+                    <img src="@/assets/images/add.svg" />
+                    <span>借阅</span>
+                  </button>
                 </div>
               </div>
               <!--              <div  class="buy-way-item" style="">-->
@@ -223,6 +234,7 @@ import {
 } from '@/api/index/book'
 import {listApi as listCommentListApi, createApi as createCommentApi, likeApi} from '@/api/index/comment'
 import {createApi} from '@/api/index/borrow'
+import {infoApi} from '@/api/index/user'
 
 export default {
   components: {
@@ -240,6 +252,7 @@ export default {
       recommendData: [],
       sortIndex: 0,
       order: 'recent', // 默认排序最新
+      userScore: 0
     }
   },
   mounted () {
@@ -247,8 +260,30 @@ export default {
     this.getBookDetail()
     this.getRecommendBook()
     this.getCommentList()
+    this.getUserInfo()
+  },
+  computed: {
+    isInsufficientPoints () {
+      if (!this.detailData || !this.detailData.price) {
+        return false
+      }
+      const borrowPoints = this.getBorrowPoints()
+      return borrowPoints > 0 && this.userScore < borrowPoints
+    }
   },
   methods: {
+    getBorrowPoints () {
+      // price字段存储的是价格（元），1元=10积分
+      if (!this.detailData || !this.detailData.price) {
+        return 0
+      }
+      try {
+        const priceValue = parseFloat(this.detailData.price) || 0
+        return Math.floor(priceValue * 10)  // 价格转积分：1元=10积分
+      } catch (e) {
+        return 0
+      }
+    },
     selectTab (index) {
       this.selectTabIndex = index
       console.log(this.selectTabIndex)
@@ -295,22 +330,78 @@ export default {
       let shareHref = 'http://service.weibo.com/share/share.php?title=' + content
       window.open(shareHref)
     },
+    getUserInfo () {
+      const userId = this.$store.state.user.userId
+      if (userId) {
+        infoApi({id: userId}).then(res => {
+          if (res.data) {
+            this.userScore = res.data.score || 0
+          }
+        }).catch(err => {
+          console.log(err)
+        })
+      }
+    },
+    getBorrowConfirmTitle () {
+      if (!this.detailData) {
+        return '确定借阅？'
+      }
+      const borrowPoints = this.getBorrowPoints()
+      if (borrowPoints === 0) {
+        return '确定借阅？'
+      }
+      const priceText = this.detailData.price ? `（价格：${this.detailData.price}元）` : ''
+      return `确认借阅《${this.detailData.title}》？将消耗 ${borrowPoints} 积分${priceText}`
+    },
+    handleBorrowClick (detailData) {
+      const that = this
+      const borrowPoints = this.getBorrowPoints()
+      const priceText = detailData.price ? `（价格：${detailData.price}元）` : ''
+      const confirmTitle = borrowPoints === 0 ? '确定借阅？' : `确认借阅《${detailData.title}》？将消耗 ${borrowPoints} 积分${priceText}`
+      
+      this.$confirm({
+        title: '确认借阅',
+        content: confirmTitle,
+        onOk () {
+          that.handleBorrow(detailData)
+        }
+      })
+    },
     handleBorrow (detailData) {
       console.log(detailData)
       const userId = this.$store.state.user.userId
-      if (userId) {
-        createApi({
-          book: detailData.id,
-          user: userId
-        }).then(res => {
-          this.$message.success('借阅成功')
-          this.getBookDetail()
-        }).catch(err => {
-          this.$message.error(err.msg || '失败')
-        })
-      } else {
+      if (!userId) {
         this.$message.warn('请先登录')
+        return
       }
+      
+      // 检查积分（price字段转积分：1元=10积分）
+      const borrowPoints = this.getBorrowPoints()
+      if (borrowPoints > 0 && this.userScore < borrowPoints) {
+        const priceText = detailData.price ? `（价格：${detailData.price}元）` : ''
+        this.$message.error(`积分不足，借阅该图书需要 ${borrowPoints} 积分${priceText}，当前积分：${this.userScore}`)
+        const that = this
+        this.$confirm({
+          title: '积分不足',
+          content: '是否前往充值页面？',
+          onOk () {
+            that.$router.push({name: 'scoreView'})
+          }
+        })
+        return
+      }
+      
+      createApi({
+        book: detailData.id,
+        user: userId
+      }).then(res => {
+        const pointsMsg = borrowPoints > 0 ? `，已扣除 ${borrowPoints} 积分` : ''
+        this.$message.success('借阅成功' + pointsMsg)
+        this.getBookDetail()
+        this.getUserInfo() // 刷新用户积分
+      }).catch(err => {
+        this.$message.error(err.msg || '借阅失败')
+      })
     },
     getRecommendBook () {
       // 详情页的"热门推荐"始终使用热门排序，不区分用户登录状态
@@ -629,6 +720,44 @@ export default {
       margin-bottom: 12px;
     }
 
+    .points-info {
+      margin: 8px 0;
+      font-size: 14px;
+      
+      .points-label {
+        color: #8c8c8c;
+      }
+      
+      .points-value {
+        color: #4684e2;
+        font-weight: 600;
+        margin-left: 4px;
+        
+        &.free {
+          color: #52c41a;
+        }
+        
+        &.insufficient {
+          color: #ff4d4f;
+        }
+      }
+    }
+    
+    .user-points-info {
+      margin: 4px 0 8px;
+      font-size: 13px;
+      
+      .points-label {
+        color: #8c8c8c;
+      }
+      
+      .points-value {
+        color: #152844;
+        font-weight: 600;
+        margin-left: 4px;
+      }
+    }
+
     .price {
       position: relative;
       line-height: 24px;
@@ -654,6 +783,11 @@ export default {
       outline: none;
       border: none;
       margin-top: 12px;
+      
+      &:disabled {
+        background: #d9d9d9;
+        cursor: not-allowed;
+      }
     }
 
     .buy-btn img {

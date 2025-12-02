@@ -10,6 +10,7 @@ const api = {
   infoApi: '/myapp/index/user/info',
   updateApi: '/myapp/index/user/update',
   updatePwdApi: '/myapp/index/user/updatePwd',
+  rechargeApi: '/myapp/index/recharge/create',
 }
 
 export const registerApi = function (data) {
@@ -63,6 +64,14 @@ export const updatePwdApi = function (params, data) {
       'Content-Type': 'multipart/form-data;charset=utf-8'
     },
     params: params,
+    data: data
+  })
+}
+
+export const rechargeApi = function (data) {
+  return axios({
+    url: api.rechargeApi,
+    method: 'post',
     data: data
   })
 }
