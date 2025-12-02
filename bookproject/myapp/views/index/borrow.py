@@ -96,6 +96,16 @@ def create(request):
     if len(borrows) > 0:
         return APIResponse(code=1, msg='您已经借过该书了')
 
+    # 检查用户积分是否足够
+    # price字段存储的是价格（元），1元=10积分
+    try:
+        price_value = float(book.price) if book.price else 0
+    except (ValueError, TypeError):
+        price_value = 0
+    borrow_points = int(price_value * 10)  # 价格转积分：1元=10积分
+    if user.score < borrow_points:
+        return APIResponse(code=1, msg=f'积分不足，借阅该图书需要 {borrow_points} 积分（价格：{price_value}元），当前积分：{user.score}')
+
     create_time = datetime.datetime.now()
 
     data['status'] = '1'
@@ -108,6 +118,11 @@ def create(request):
         # 减库存
         book.repertory = book.repertory - 1
         book.save()
+        
+        # 扣除用户积分
+        if borrow_points > 0:
+            user.score = user.score - borrow_points
+            user.save(update_fields=['score'])
 
         return APIResponse(code=0, msg='借书成功', data=serializer.data)
     else:
@@ -138,10 +153,6 @@ def return_book(request):
         book = Book.objects.get(pk=bookId)
         book.repertory = book.repertory + 1
         book.save()
-
-        # 加积分
-        borrow.user.score = borrow.user.score + 1
-        borrow.user.save()
 
         # 如无其它逾期记录，自动解除逾期状态
         _clear_user_overdue_status(borrow.user)

@@ -97,5 +97,6 @@ urlpatterns = [
     path('index/address/create', views.index.address.create),
     path('index/address/update', views.index.address.update),
     path('index/address/delete', views.index.address.delete),
+    path('index/recharge/create', views.index.recharge.create),
 
 ]

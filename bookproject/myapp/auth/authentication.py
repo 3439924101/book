@@ -29,6 +29,7 @@ class AdminTokenAuthtication(BaseAuthentication):
                 raise exceptions.AuthenticationFailed("AUTH_FAIL_END")
         
         print('adminToken验证通过')
+        return (user, None)
 
 
 # 前台接口认证
@@ -57,6 +58,7 @@ class TokenAuthtication(BaseAuthentication):
                     raise exceptions.AuthenticationFailed("AUTH_FAIL_FRONT")
             
             print('token验证通过')
+            return (user, None)
         else:
             print("检查token==>token 为空")
             raise exceptions.AuthenticationFailed("AUTH_FAIL_FRONT")
