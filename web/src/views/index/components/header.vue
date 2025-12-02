@@ -16,7 +16,7 @@
       <template v-if="$store.state.user.username">
         <a-dropdown>
           <a class="ant-dropdown-link" @click="e => e.preventDefault()">
-            <img src="@/assets/images/avatar.jpg" class="self-img" >
+            <img :src="userAvatar" class="self-img" >
           </a>
           <a-menu slot="overlay">
             <a-menu-item>
@@ -83,6 +83,7 @@
 
 <script>
 import {listApi} from '@/api/index/notice'
+import {infoApi} from '@/api/index/user'
 
 export default {
   name: 'Header',
@@ -90,13 +91,26 @@ export default {
     return {
       loading: false,
       msgVisible: false,
-      msgData: []
+      msgData: [],
+      userAvatar: require('@/assets/images/avatar.jpg')
     }
   },
   mounted () {
     this.getMessageList()
+    this.getUserAvatar()
   },
   methods: {
+    getUserAvatar () {
+      if (this.$store.state.user.userId) {
+        infoApi({id: this.$store.state.user.userId}).then(res => {
+          if (res.data.avatar) {
+            this.userAvatar = this.$BASE_URL + res.data.avatar
+          }
+        }).catch(err => {
+          console.log(err)
+        })
+      }
+    },
     getMessageList () {
       this.loading = true
       listApi().then(res => {

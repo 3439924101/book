@@ -6,7 +6,7 @@
         <a-spin :spinning="loading" style="min-height: 200px;">
           <div class="comment-list">
             <div class="comment-item flex-view" v-for="item in commentData">
-              <img src="@/assets/images/avatar.jpg" class="avatar">
+              <img :src="getAvatarUrl(item.user_avatar)" class="avatar">
               <div class="infos">
                 <div class="name flex-view">
                   <h3></h3>
@@ -38,6 +38,12 @@ export default {
     this.getCommentList()
   },
   methods: {
+    getAvatarUrl (avatar) {
+      if (avatar) {
+        return this.$BASE_URL + avatar
+      }
+      return require('@/assets/images/avatar.jpg')
+    },
     handleClickTitle (record) {
       let text = this.$router.resolve({name: 'detail', query: {id: record.book}})
       window.open(text.href, '_blank')

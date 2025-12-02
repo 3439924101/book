@@ -26,13 +26,24 @@ export const listApi = function (params) {
  * 新建
  */
 export const createApi = function (data) {
+  // 将数据转换为 FormData 格式
+  const formData = new FormData()
+  if (data.content) {
+    formData.append('content', data.content)
+  }
+  if (data.book) {
+    formData.append('book', data.book)
+  }
+  if (data.user) {
+    formData.append('user', data.user)
+  }
   return axios({
     url: api.createApi,
     method: 'post',
     headers: {
       'Content-Type': 'multipart/form-data;charset=utf-8'
     },
-    data: data
+    data: formData
   })
 }
 

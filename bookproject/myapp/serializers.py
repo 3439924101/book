@@ -67,11 +67,32 @@ class CommentSerializer(serializers.ModelSerializer):
     comment_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False)
     # 额外字段
     title = serializers.ReadOnlyField(source='book.title')
-    username = serializers.ReadOnlyField(source='user.username')
+    username = serializers.SerializerMethodField()
+    user_avatar = serializers.SerializerMethodField()
+
+    def get_username(self, obj):
+        return obj.user.username if obj.user else None
+    
+    def get_user_avatar(self, obj):
+        if obj.user and obj.user.avatar:
+            # FileField 返回的是 File 对象，需要使用 .name 获取文件路径字符串
+            try:
+                avatar_name = obj.user.avatar.name
+                # 确保返回的是字符串路径，且不为空
+                if avatar_name:
+                    # 返回完整路径，包含 /upload/ 前缀
+                    avatar_path = str(avatar_name)
+                    if not avatar_path.startswith('/upload/'):
+                        avatar_path = '/upload/' + avatar_path
+                    return avatar_path
+                return None
+            except (AttributeError, ValueError, Exception):
+                return None
+        return None
 
     class Meta:
         model = Comment
-        fields = ['id', 'content', 'comment_time', 'like_count', 'book', 'user', 'title', 'username']
+        fields = ['id', 'content', 'comment_time', 'like_count', 'book', 'user', 'title', 'username', 'user_avatar']
 
 
 class RecordSerializer(serializers.ModelSerializer):

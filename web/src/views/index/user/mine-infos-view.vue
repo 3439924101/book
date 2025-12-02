@@ -2,7 +2,7 @@
   <div class="mine-infos-view">
     <div class="info-box flex-view">
       <div class="avatar-wrapper">
-        <img src="@/assets/images/avatar.jpg" class="avatar-img">
+        <img :src="userAvatar" class="avatar-img">
       </div>
       <div class="name-box">
         <h2 class="nick">{{ $store.state.user.username }}</h2>
@@ -83,20 +83,34 @@
 
 <script>
 import {getCollectBookListApi, getWishBookListApi} from '@/api/index/book'
+import {infoApi} from '@/api/index/user'
 
 export default {
   name: 'MineInfosView',
   data () {
     return {
       collectCount: 0,
-      wishCount: 0
+      wishCount: 0,
+      userAvatar: require('@/assets/images/avatar.jpg')
     }
   },
   mounted () {
     this.getCollectBookList()
     this.getWishBookList()
+    this.getUserAvatar()
   },
   methods: {
+    getUserAvatar () {
+      if (this.$store.state.user.userId) {
+        infoApi({id: this.$store.state.user.userId}).then(res => {
+          if (res.data.avatar) {
+            this.userAvatar = this.$BASE_URL + res.data.avatar
+          }
+        }).catch(err => {
+          console.log(err)
+        })
+      }
+    },
     clickMenu (name) {
       this.$router.push({name: name})
     },

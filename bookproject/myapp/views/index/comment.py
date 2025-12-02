@@ -20,7 +20,7 @@ def list_api(request):
             else:
                 orderBy = '-like_count'
 
-            comments = Comment.objects.select_related("book").filter(book=bookId).order_by(orderBy)
+            comments = Comment.objects.select_related("book", "user").filter(book=bookId).order_by(orderBy)
             # print(comments)
             serializer = CommentSerializer(comments, many=True)
             return APIResponse(code=0, msg='查询成功', data=serializer.data)
@@ -39,7 +39,7 @@ def list_my_comment(request):
             else:
                 orderBy = '-like_count'
 
-            comments = Comment.objects.select_related("book").filter(user=userId).order_by(orderBy)
+            comments = Comment.objects.select_related("book", "user").filter(user=userId).order_by(orderBy)
             # print(comments)
             serializer = CommentSerializer(comments, many=True)
             return APIResponse(code=0, msg='查询成功', data=serializer.data)

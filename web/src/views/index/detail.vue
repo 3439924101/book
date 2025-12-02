@@ -176,7 +176,7 @@
             <div class="book-comment" :class="selectTabIndex > 0? '':'hide'">
               <div class="title">发表新的评论</div>
               <div class="publish flex-view">
-                <img src="@/assets/images/avatar.jpg" class="mine-img">
+                <img :src="currentUserAvatar" class="mine-img">
                 <input placeholder="说点什么..." class="content-input" ref="comment">
                 <button class="send-btn" @click="sendComment()">发送</button>
               </div>
@@ -191,7 +191,7 @@
               <div class="comments-list">
                 <div class="comment-item" v-for="item in commentData">
                   <div class="flex-item flex-view">
-                    <img src="@/assets/images/avatar.jpg" class="avator">
+                    <img :src="getAvatarUrl(item.user_avatar)" class="avator">
                     <div class="person">
                       <div class="name">{{ item.username }}</div>
                       <div class="time">{{ item.comment_time }}</div>
@@ -266,7 +266,8 @@ export default {
       recommendData: [],
       sortIndex: 0,
       order: 'recent', // 默认排序最新
-      userScore: 0
+      userScore: 0,
+      currentUserAvatar: require('@/assets/images/avatar.jpg')
     }
   },
   mounted () {
@@ -388,11 +389,28 @@ export default {
         infoApi({id: userId}).then(res => {
           if (res.data) {
             this.userScore = res.data.score || 0
+            // 更新当前用户头像
+            if (res.data.avatar) {
+              this.currentUserAvatar = this.$BASE_URL + res.data.avatar
+            } else {
+              this.currentUserAvatar = require('@/assets/images/avatar.jpg')
+            }
           }
         }).catch(err => {
           console.log(err)
         })
       }
+    },
+    getAvatarUrl (avatar) {
+      if (avatar && typeof avatar === 'string' && avatar.trim() !== '') {
+        // 如果路径已经包含 /upload/，直接使用；否则添加
+        let avatarPath = avatar.trim()
+        if (!avatarPath.startsWith('/')) {
+          avatarPath = '/' + avatarPath
+        }
+        return this.$BASE_URL + avatarPath
+      }
+      return require('@/assets/images/avatar.jpg')
     },
     getBorrowConfirmTitle () {
       if (!this.detailData) {
@@ -503,6 +521,8 @@ export default {
     getCommentList () {
       listCommentListApi({bookId: this.bookId, order: this.order}).then(res => {
         this.commentData = res.data
+        // 调试：检查头像数据
+        console.log('Comment data:', res.data.map(c => ({username: c.username, avatar: c.user_avatar})))
       }).catch(err => {
         console.log(err)
       })
