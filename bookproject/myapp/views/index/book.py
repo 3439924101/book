@@ -193,17 +193,21 @@ def content_based_recommend(user_id, top_n=20):
         return Book.objects.none()
     
     # 2. 提取用户偏好特征
-    preferred_classifications = set()
+    preferred_parent_classifications = set()  # 一级分类偏好（主要匹配）
+    preferred_child_classifications = set()   # 二级分类偏好（精确匹配，作为加分项）
     preferred_tags = set()
     preferred_authors = set()
     
     for book in user_books:
-        # 分类偏好（包括父分类）
+        # 分类偏好（混合方案：优先看一级分类，保留二级分类作为加分项）
         if book.classification:
-            preferred_classifications.add(book.classification.id)
-            # 如果有父分类，也加入
-            if book.classification.pid and book.classification.pid > 0:
-                preferred_classifications.add(book.classification.pid)
+            # 如果是一级分类（pid=-1），直接加入一级分类偏好
+            if book.classification.pid == -1:
+                preferred_parent_classifications.add(book.classification.id)
+            # 如果是二级分类（pid>0），加入一级分类偏好（主要匹配），同时记录二级分类（精确匹配）
+            elif book.classification.pid and book.classification.pid > 0:
+                preferred_parent_classifications.add(book.classification.pid)  # 一级分类（主要）
+                preferred_child_classifications.add(book.classification.id)   # 二级分类（精确匹配，加分项）
         
         # 标签偏好
         book_tags = book.tag.all()
@@ -226,13 +230,21 @@ def content_based_recommend(user_id, top_n=20):
     for book in candidate_books:
         score = 0
         
-        # 分类匹配（权重：3分）
+        # 分类匹配（混合方案：优先看一级分类，保留二级分类作为加分项）
         if book.classification:
-            if book.classification.id in preferred_classifications:
-                score += 3
-            # 父分类匹配
-            elif book.classification.pid and book.classification.pid in preferred_classifications:
-                score += 2
+            # 如果候选图书是一级分类（pid=-1）
+            if book.classification.pid == -1:
+                # 一级分类匹配：3分（基础分）
+                if book.classification.id in preferred_parent_classifications:
+                    score += 3
+            # 如果候选图书是二级分类（pid>0）
+            elif book.classification.pid and book.classification.pid > 0:
+                # 一级分类匹配：3分（基础分，主要匹配）
+                if book.classification.pid in preferred_parent_classifications:
+                    score += 3
+                    # 二级分类精确匹配：额外+1分（加分项，提高精度）
+                    if book.classification.id in preferred_child_classifications:
+                        score += 1
         
         # 标签匹配（权重：每个标签2分）
         book_tag_ids = set([tag.id for tag in book.tag.all()])

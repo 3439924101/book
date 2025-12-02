@@ -3,7 +3,13 @@
     <div class="content-left">
       <div class="left-search-item">
         <h4>浏览分类</h4>
-        <a-tree :tree-data="cData" :selected-keys="selectedKeys" @select="onSelect" style="min-height: 220px;">
+        <a-tree 
+          :tree-data="cData" 
+          :selected-keys="selectedKeys" 
+          :expanded-keys="expandedKeys"
+          @select="onSelect" 
+          @expand="onExpand"
+          style="min-height: 220px;">
         </a-tree>
       </div>
       <!--      <div class="left-search-item"><h4>书籍状态</h4>-->
@@ -98,6 +104,7 @@ export default {
       selectTagId: -1,
       cData: [],
       selectedKeys: [],
+      expandedKeys: [],  // 展开的节点keys
       tagData: [],
       loading: false,
 
@@ -121,11 +128,34 @@ export default {
   methods: {
     initSider () {
       listClassificationList().then(res => {
-        this.cData = res.data
+        console.log('分类数据:', JSON.stringify(res.data, null, 2))
+        // 确保数据结构正确，包含children字段
+        this.cData = res.data.map(item => {
+          // 确保children字段存在且是数组
+          if (!item.children) {
+            item.children = []
+          }
+          return item
+        })
+        console.log('处理后的cData:', JSON.stringify(this.cData, null, 2))
+        // 获取所有节点的keys，用于默认展开所有节点
+        this.expandedKeys = this.getAllKeys(this.cData)
+        console.log('展开的keys:', this.expandedKeys)
       })
       listTagList().then(res => {
         this.tagData = res.data
       })
+    },
+    getAllKeys (data) {
+      // 递归获取所有节点的keys，用于展开所有节点
+      let keys = []
+      data.forEach(item => {
+        keys.push(item.key)
+        if (item.children && item.children.length > 0) {
+          keys = keys.concat(this.getAllKeys(item.children))
+        }
+      })
+      return keys
     },
     getSelectedKey () {
       if (this.selectedKeys.length > 0) {
@@ -133,6 +163,10 @@ export default {
       } else {
         return -1
       }
+    },
+    onExpand (expandedKeys) {
+      // 当用户手动展开/折叠节点时，更新expandedKeys
+      this.expandedKeys = expandedKeys
     },
     onSelect (selectedKeys) {
       this.selectedKeys = selectedKeys
