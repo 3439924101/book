@@ -95,4 +95,14 @@ npm run serve
 
 ![](https://raw.githubusercontent.com/geeeeeeeek/book/master/bookproject/upload/img/Wechat.jpeg)
 
+# 进入项目目录
+cd C:\pycharm\xg\python_book-master-2b4fb2a040736c724af8b7be2cf8f05c2c9c95a4\bookproject
 
+# 创建ssl目录
+mkdir ssl
+
+# 生成证书（Windows需要先安装OpenSSL，或者用Python生成）
+
+
+
+python manage.py runsslserver 0.0.0.0:8000 --certificate ssl\cert.pem --key ssl\key.pem
