@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',  # 跨域
+    'sslserver',  # HTTPS 支持
     'myapp'
 ]
 
