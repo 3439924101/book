@@ -8,6 +8,7 @@ const api = {
   loginApi: '/myapp/index/user/login',
   logoutApi: '/myapp/index/user/logout',
   infoApi: '/myapp/index/user/info',
+  getUserProfileApi: '/myapp/index/user/getUserProfile',
   updateApi: '/myapp/index/user/update',
   updatePwdApi: '/myapp/index/user/updatePwd',
   rechargeCreateApi: '/myapp/index/recharge/create',
@@ -43,6 +44,14 @@ export const logoutApi = function () {
 export const infoApi = function (params) {
   return axios({
     url: api.infoApi,
+    method: 'get',
+    params: params
+  })
+}
+
+export const getUserProfileApi = function (params) {
+  return axios({
+    url: api.getUserProfileApi,
     method: 'get',
     params: params
   })

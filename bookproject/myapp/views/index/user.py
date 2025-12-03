@@ -207,3 +207,53 @@ def logout(request):
         return APIResponse(code=1, msg='退出失败')
     except Exception as e:
         return APIResponse(code=1, msg='退出失败: ' + str(e))
+
+
+@api_view(['GET'])
+def getUserProfile(request):
+    """
+    获取用户公开信息（包括借阅、收藏、心愿单）
+    用于展示其他用户的个人页面
+    """
+    if request.method == 'GET':
+        user_id = request.GET.get('id', -1)
+        
+        if user_id in [-1, '-1']:
+            return APIResponse(code=1, msg='用户ID不能为空')
+        
+        try:
+            user = User.objects.get(pk=user_id)
+        except User.DoesNotExist:
+            return APIResponse(code=1, msg='用户不存在')
+        
+        # 序列化用户基本信息
+        from myapp.serializers import UserPublicProfileSerializer, BorrowSerializer, ListBookSerializer
+        user_serializer = UserPublicProfileSerializer(user)
+        user_data = user_serializer.data
+        
+        # 获取借阅记录（在借和已还）
+        from myapp.models import Borrow
+        borrowing_books = Borrow.objects.filter(user=user, status='1').select_related('book').order_by('-borrow_time')
+        returned_books = Borrow.objects.filter(user=user, status='2').select_related('book').order_by('-return_time')
+        
+        borrowing_serializer = BorrowSerializer(borrowing_books, many=True)
+        returned_serializer = BorrowSerializer(returned_books, many=True)
+        
+        # 获取收藏的图书
+        collected_books = user.collect_books.all()[:100]  # 限制最多100本
+        collected_serializer = ListBookSerializer(collected_books, many=True)
+        
+        # 获取心愿单图书
+        wish_books = user.wish_books.all()[:100]  # 限制最多100本
+        wish_serializer = ListBookSerializer(wish_books, many=True)
+        
+        # 组装返回数据
+        result = {
+            'user': user_data,
+            'borrowing_books': borrowing_serializer.data,  # 在借
+            'returned_books': returned_serializer.data,  # 已还
+            'collected_books': collected_serializer.data,  # 收藏
+            'wish_books': wish_serializer.data  # 心愿单
+        }
+        
+        return APIResponse(code=0, msg='查询成功', data=result)

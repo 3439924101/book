@@ -191,9 +191,9 @@
               <div class="comments-list">
                 <div class="comment-item" v-for="item in commentData">
                   <div class="flex-item flex-view">
-                    <img :src="getAvatarUrl(item.user_avatar)" class="avator">
+                    <img :src="getAvatarUrl(item.user_avatar)" class="avator" @click="handleUserProfile(item.user)">
                     <div class="person">
-                      <div class="name">{{ item.username }}</div>
+                      <div class="name" @click="handleUserProfile(item.user)">{{ item.username }}</div>
                       <div class="time">{{ item.comment_time }}</div>
                     </div>
                     <div class="float-right">
@@ -535,6 +535,12 @@ export default {
       }
       this.order = sortType
       this.getCommentList()
+    },
+    handleUserProfile (userId) {
+      if (userId) {
+        const text = this.$router.resolve({name: 'userProfile', query: {id: userId}})
+        window.open(text.href, '_blank')
+      }
     }
   }
 }

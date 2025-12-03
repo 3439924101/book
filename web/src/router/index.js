@@ -124,6 +124,11 @@ const constantRouterMap = [
             component: () => import('@/views/index/user/message-view')
           },
         ]
+      },
+      {
+        path: 'userProfile',
+        name: 'userProfile',
+        component: () => import('@/views/index/user/user-profile-view')
       }
     ]
   },

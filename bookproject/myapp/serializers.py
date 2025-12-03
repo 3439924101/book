@@ -63,6 +63,44 @@ class UserSerializer(serializers.ModelSerializer):
         # exclude = ('password',)
 
 
+class UserPublicProfileSerializer(serializers.ModelSerializer):
+    """用户公开信息序列化器（用于展示其他用户的信息）"""
+    create_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False)
+    book_age = serializers.SerializerMethodField()
+    
+    def get_book_age(self, obj):
+        """计算书龄"""
+        if not obj.create_time:
+            return ''
+        from datetime import datetime
+        now = datetime.now(obj.create_time.tzinfo) if obj.create_time.tzinfo else datetime.now()
+        diff_time = now - obj.create_time
+        diff_days = diff_time.days
+        
+        if diff_days < 0:
+            return '刚刚注册'
+        if diff_days == 0:
+            return '今天注册'
+        if diff_days < 30:
+            return f'书龄 {diff_days} 天'
+        
+        diff_months = diff_days // 30
+        if diff_months < 12:
+            return f'书龄 {diff_months} 个月'
+        
+        years = diff_months // 12
+        months = diff_months % 12
+        if months == 0:
+            return f'书龄 {years} 年'
+        else:
+            return f'书龄 {years} 年 {months} 个月'
+    
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'nickname', 'avatar', 'mobile', 'email', 'description', 
+                  'gender', 'create_time', 'book_age']
+
+
 class CommentSerializer(serializers.ModelSerializer):
     comment_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False)
     # 额外字段

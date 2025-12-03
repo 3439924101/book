@@ -7,7 +7,7 @@
       <div class="name-box">
         <h2 class="nick">{{ $store.state.user.username }}</h2>
         <div class="age">
-<!--          <span>活跃1天</span>-->
+          <span v-if="bookAge">{{bookAge}}</span>
           <span class="give-point"></span>
         </div>
       </div>
@@ -95,7 +95,8 @@ export default {
     return {
       collectCount: 0,
       wishCount: 0,
-      userAvatar: require('@/assets/images/avatar.jpg')
+      userAvatar: require('@/assets/images/avatar.jpg'),
+      bookAge: ''  // 书龄
     }
   },
   mounted () {
@@ -110,9 +111,50 @@ export default {
           if (res.data.avatar) {
             this.userAvatar = this.$BASE_URL + res.data.avatar
           }
+          // 计算书龄
+          if (res.data.create_time) {
+            this.bookAge = this.calculateBookAge(res.data.create_time)
+          }
         }).catch(err => {
           console.log(err)
         })
+      }
+    },
+    calculateBookAge (createTime) {
+      // 计算书龄（从注册时间到现在）
+      if (!createTime) {
+        return ''
+      }
+      
+      const now = new Date()
+      const createDate = new Date(createTime)
+      const diffTime = now - createDate
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
+      
+      if (diffDays < 0) {
+        return '刚刚注册'
+      }
+      
+      if (diffDays === 0) {
+        return '今天注册'
+      }
+      
+      if (diffDays < 30) {
+        return `书龄 ${diffDays} 天`
+      }
+      
+      const diffMonths = Math.floor(diffDays / 30)
+      if (diffMonths < 12) {
+        return `书龄 ${diffMonths} 个月`
+      }
+      
+      const years = Math.floor(diffMonths / 12)
+      const months = diffMonths % 12
+      
+      if (months === 0) {
+        return `书龄 ${years} 年`
+      } else {
+        return `书龄 ${years} 年 ${months} 个月`
       }
     },
     clickMenu (name) {
