@@ -138,24 +138,12 @@ export default {
           return item
         })
         console.log('处理后的cData:', JSON.stringify(this.cData, null, 2))
-        // 获取所有节点的keys，用于默认展开所有节点
-        this.expandedKeys = this.getAllKeys(this.cData)
-        console.log('展开的keys:', this.expandedKeys)
+        // 默认折叠所有节点（不展开）
+        this.expandedKeys = []
       })
       listTagList().then(res => {
         this.tagData = res.data
       })
-    },
-    getAllKeys (data) {
-      // 递归获取所有节点的keys，用于展开所有节点
-      let keys = []
-      data.forEach(item => {
-        keys.push(item.key)
-        if (item.children && item.children.length > 0) {
-          keys = keys.concat(this.getAllKeys(item.children))
-        }
-      })
-      return keys
     },
     getSelectedKey () {
       if (this.selectedKeys.length > 0) {
@@ -367,6 +355,45 @@ export default {
 .left-search-item /deep/ .ant-tree-node-content-wrapper:hover {
   background: rgba(15, 23, 42, 0.85);
   color: #7dd3fc;
+}
+
+/* 展开/折叠图标样式 - 在深色背景下可见 */
+.left-search-item /deep/ .ant-tree-switcher {
+  color: #e5e7eb !important;
+  background: transparent !important;
+}
+
+.left-search-item /deep/ .ant-tree-switcher-icon,
+.left-search-item /deep/ .ant-tree-switcher .anticon,
+.left-search-item /deep/ .ant-tree-switcher-icon svg {
+  color: #e5e7eb !important;
+  fill: #e5e7eb !important;
+  font-size: 12px;
+  filter: brightness(1.5); /* 增加亮度，让图标更清晰 */
+}
+
+.left-search-item /deep/ .ant-tree-switcher:hover {
+  color: #7dd3fc !important;
+  background: rgba(56, 189, 248, 0.1) !important;
+}
+
+.left-search-item /deep/ .ant-tree-switcher:hover .anticon,
+.left-search-item /deep/ .ant-tree-switcher:hover .anticon svg {
+  color: #7dd3fc !important;
+  fill: #7dd3fc !important;
+}
+
+/* 选中节点的样式 */
+.left-search-item /deep/ .ant-tree-node-selected .ant-tree-node-content-wrapper {
+  background: rgba(56, 189, 248, 0.2) !important;
+  color: #7dd3fc !important;
+}
+
+.left-search-item /deep/ .ant-tree-node-selected .ant-tree-switcher-icon,
+.left-search-item /deep/ .ant-tree-node-selected .ant-tree-switcher .anticon,
+.left-search-item /deep/ .ant-tree-node-selected .ant-tree-switcher-icon svg {
+  color: #7dd3fc !important;
+  fill: #7dd3fc !important;
 }
 
 h4 {
