@@ -107,6 +107,9 @@ class CommentSerializer(serializers.ModelSerializer):
     title = serializers.ReadOnlyField(source='book.title')
     username = serializers.SerializerMethodField()
     user_avatar = serializers.SerializerMethodField()
+    parent_username = serializers.SerializerMethodField()
+    parent_user_id = serializers.SerializerMethodField()
+    replies = serializers.SerializerMethodField()
 
     def get_username(self, obj):
         return obj.user.username if obj.user else None
@@ -127,10 +130,28 @@ class CommentSerializer(serializers.ModelSerializer):
             except (AttributeError, ValueError, Exception):
                 return None
         return None
+    
+    def get_parent_username(self, obj):
+        """获取被回复的用户名"""
+        if obj.parent_comment and obj.parent_comment.user:
+            return obj.parent_comment.user.username
+        return None
+    
+    def get_parent_user_id(self, obj):
+        """获取被回复的用户ID"""
+        if obj.parent_comment and obj.parent_comment.user:
+            return obj.parent_comment.user.id
+        return None
+    
+    def get_replies(self, obj):
+        """递归获取所有回复"""
+        replies = obj.replies.all().select_related('user', 'parent_comment__user').order_by('comment_time')
+        return CommentSerializer(replies, many=True).data
 
     class Meta:
         model = Comment
-        fields = ['id', 'content', 'comment_time', 'like_count', 'book', 'user', 'title', 'username', 'user_avatar']
+        fields = ['id', 'content', 'comment_time', 'like_count', 'book', 'user', 'parent_comment',
+                  'title', 'username', 'user_avatar', 'parent_username', 'parent_user_id', 'replies']
 
 
 class RecordSerializer(serializers.ModelSerializer):

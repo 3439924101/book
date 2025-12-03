@@ -189,7 +189,7 @@
                 </div>
               </div>
               <div class="comments-list">
-                <div class="comment-item" v-for="item in commentData">
+                <div class="comment-item" v-for="item in commentData" :key="item.id">
                   <div class="flex-item flex-view">
                     <img :src="getAvatarUrl(item.user_avatar)" class="avator" @click="handleUserProfile(item.user)">
                     <div class="person">
@@ -197,11 +197,42 @@
                       <div class="time">{{ item.comment_time }}</div>
                     </div>
                     <div class="float-right">
+                      <span @click="startReply(item)">回复</span>
                       <span @click="like(item.id)">推荐</span>
                       <span class="num">{{ item.like_count }}</span>
                     </div>
                   </div>
-                  <p class="comment-content">{{ item.content }}</p>
+                  <p class="comment-content" :class="{'has-replies': item.replies && item.replies.length > 0}">{{ item.content }}</p>
+                  
+                  <!-- 回复列表 -->
+                  <div class="replies-list" v-if="item.replies && item.replies.length > 0">
+                    <reply-item
+                      v-for="reply in item.replies"
+                      :key="reply.id"
+                      :reply="reply"
+                      :parent-comment="item"
+                      :get-avatar-url="getAvatarUrl"
+                      :handle-user-profile="handleUserProfile"
+                      :on-reply="startReplyToReply"
+                      :on-like="like"
+                    />
+                  </div>
+                  
+                  <!-- 回复输入框 -->
+                  <div class="reply-input-box" v-if="replyingTo === item.id">
+                    <div class="publish flex-view">
+                      <img :src="currentUserAvatar" class="mine-img">
+                      <input 
+                        :placeholder="replyPlaceholder" 
+                        class="content-input" 
+                        v-model="replyText"
+                        @keyup.enter="sendReply(item.id)"
+                        :ref="'replyInput' + item.id"
+                      >
+                      <button class="send-btn" @click="sendReply(item.id)">发送</button>
+                      <button class="cancel-btn" @click="cancelReply">取消</button>
+                    </div>
+                  </div>
                 </div>
                 <div class="infinite-loading-container">
                   <div class="infinite-status-prompt" style="">
@@ -240,6 +271,7 @@
 <script>
 import Header from '@/views/index/components/header'
 import Footer from '@/views/index/components/footer'
+import ReplyItem from '@/views/index/components/reply-item'
 import {
   detailApi,
   addWishUserApi,
@@ -253,7 +285,8 @@ import {infoApi} from '@/api/index/user'
 export default {
   components: {
     Footer,
-    Header
+    Header,
+    ReplyItem
   },
   data () {
     return {
@@ -267,7 +300,10 @@ export default {
       sortIndex: 0,
       order: 'recent', // 默认排序最新
       userScore: 0,
-      currentUserAvatar: require('@/assets/images/avatar.jpg')
+      currentUserAvatar: require('@/assets/images/avatar.jpg'),
+      replyingTo: null, // 当前正在回复的评论ID
+      replyText: '', // 回复内容
+      replyParentId: null // 回复的父评论ID（用于嵌套回复）
     }
   },
   mounted () {
@@ -284,6 +320,12 @@ export default {
       }
       const borrowPoints = this.getBorrowPoints()
       return borrowPoints > 0 && this.userScore < borrowPoints
+    },
+    replyPlaceholder () {
+      if (this.replyParentId) {
+        return '回复这条评论...'
+      }
+      return '回复这条评论...'
     }
   },
   methods: {
@@ -541,6 +583,64 @@ export default {
         const text = this.$router.resolve({name: 'userProfile', query: {id: userId}})
         window.open(text.href, '_blank')
       }
+    },
+    startReply (comment) {
+      // 开始回复主评论
+      this.replyingTo = comment.id
+      this.replyParentId = null
+      this.replyText = ''
+      this.$nextTick(() => {
+        const inputRef = this.$refs['replyInput' + comment.id]
+        if (inputRef && inputRef[0]) {
+          inputRef[0].focus()
+        }
+      })
+    },
+    startReplyToReply (parentComment, reply) {
+      // 开始回复某个回复
+      this.replyingTo = parentComment.id
+      this.replyParentId = reply.id
+      this.replyText = ''
+      this.$nextTick(() => {
+        const inputRef = this.$refs['replyInput' + parentComment.id]
+        if (inputRef && inputRef[0]) {
+          inputRef[0].focus()
+        }
+      })
+    },
+    sendReply (parentCommentId) {
+      let text = this.replyText.trim()
+      if (text.length <= 0) {
+        return
+      }
+      let userId = this.$store.state.user.userId
+      if (!userId) {
+        this.$message.warn('请先登录！')
+        this.$router.push({name: 'login'})
+        return
+      }
+      
+      let data = {
+        content: text,
+        book: this.bookId,
+        user: userId,
+        parent_comment: this.replyParentId || parentCommentId
+      }
+      
+      createCommentApi(data).then(res => {
+        this.replyText = ''
+        this.replyingTo = null
+        this.replyParentId = null
+        this.getCommentList()
+      }).catch(err => {
+        console.log(err)
+        this.$message.error('回复失败，请重试')
+      })
+    },
+    cancelReply () {
+      this.replyingTo = null
+      this.replyParentId = null
+      this.replyText = ''
     }
   }
 }
@@ -1240,10 +1340,56 @@ export default {
   font-size: 14px;
   line-height: 22px;
   padding-bottom: 16px;
-  border-bottom: 1px dashed #cedce4;
   margin-left: 52px;
   overflow: hidden;
   word-break: break-word;
+  border-bottom: 1px dashed #cedce4;
+  
+  // 如果有回复列表，就不显示下边框（由回复列表的上边框处理）
+  &.has-replies {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+
+.replies-list {
+  margin-left: 52px;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 1px dashed #cedce4;
+  
+  // 确保第一个回复项紧贴上边框
+  .reply-item:first-child {
+    margin-top: 0;
+    padding-top: 12px;
+  }
+}
+
+.reply-input-box {
+  margin-left: 52px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #cedce4;
+  
+  .publish {
+    margin-top: 0;
+  }
+  
+  .cancel-btn {
+    margin-left: 8px;
+    padding: 0 12px;
+    height: 32px;
+    background: #f5f5f5;
+    border: 1px solid #d9d9d9;
+    border-radius: 4px;
+    color: #152844;
+    font-size: 14px;
+    cursor: pointer;
+    
+    &:hover {
+      background: #e6e6e6;
+    }
+  }
 }
 
 .infinite-loading-container {

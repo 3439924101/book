@@ -37,6 +37,9 @@ export const createApi = function (data) {
   if (data.user) {
     formData.append('user', data.user)
   }
+  if (data.parent_comment) {
+    formData.append('parent_comment', data.parent_comment)
+  }
   return axios({
     url: api.createApi,
     method: 'post',

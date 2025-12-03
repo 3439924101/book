@@ -104,6 +104,7 @@ class Comment(models.Model):
     content = models.CharField(max_length=200, blank=True, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, related_name='user_comment')
     book = models.ForeignKey(Book, on_delete=models.CASCADE, null=True, related_name='book_comment')
+    parent_comment = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies')
     comment_time = models.DateTimeField(auto_now_add=True, null=True)
     like_count = models.IntegerField(default=0)
 
