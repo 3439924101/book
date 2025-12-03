@@ -17,7 +17,7 @@ class User(models.Model):
     )
     id = models.BigAutoField(primary_key=True)
     username = models.CharField(max_length=50, null=True)
-    password = models.CharField(max_length=50, null=True)
+    password = models.CharField(max_length=100, null=True)  # 改为100，支持bcrypt加密（60字符）
     role = models.CharField(max_length=2, blank=True, null=True)
     status = models.CharField(max_length=1, choices=STATUS_CHOICES, default='0')
     nickname = models.CharField(blank=True, null=True, max_length=20)

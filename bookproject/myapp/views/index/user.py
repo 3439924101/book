@@ -98,12 +98,22 @@ def register(request):
     }
     serializer = UserSerializer(data=data)
     if serializer.is_valid():
-        serializer.save()
-        return APIResponse(code=0, msg='创建成功', data=serializer.data)
+        try:
+            serializer.save()
+            return APIResponse(code=0, msg='创建成功', data=serializer.data)
+        except Exception as e:
+            print(f'注册失败异常: {str(e)}')
+            utils.log_error(request, f'注册失败: {str(e)}')
+            return APIResponse(code=1, msg=f'创建失败: {str(e)}')
     else:
-        print(serializer.errors)
-
-    return APIResponse(code=1, msg='创建失败')
+        print('序列化器验证失败:', serializer.errors)
+        error_msg = '创建失败'
+        if serializer.errors:
+            # 获取第一个错误信息
+            first_error = list(serializer.errors.values())[0]
+            if isinstance(first_error, list) and len(first_error) > 0:
+                error_msg = first_error[0]
+        return APIResponse(code=1, msg=error_msg)
 
 
 @api_view(['GET'])
