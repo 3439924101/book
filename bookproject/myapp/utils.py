@@ -1,5 +1,6 @@
 import datetime
 import hashlib
+import bcrypt
 
 from rest_framework.views import exception_handler
 
@@ -7,11 +8,55 @@ from myapp.serializers import ErrorLogSerializer
 
 
 def md5value(key):
+    """
+    MD5加密函数（保留用于兼容旧数据）
+    新用户密码应使用bcrypt_hash
+    """
     input_name = hashlib.md5()
     input_name.update(key.encode("utf-8"))
     md5str = (input_name.hexdigest()).lower()
     print('计算md5:', md5str)
     return md5str
+
+
+def bcrypt_hash(password):
+    """
+    使用bcrypt加密密码
+    """
+    password_bytes = password.encode('utf-8')
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password_bytes, salt)
+    return hashed.decode('utf-8')
+
+
+def bcrypt_check(password, hashed):
+    """
+    使用bcrypt验证密码
+    """
+    try:
+        password_bytes = password.encode('utf-8')
+        hashed_bytes = hashed.encode('utf-8')
+        return bcrypt.checkpw(password_bytes, hashed_bytes)
+    except Exception:
+        return False
+
+
+def check_password(password, stored_password):
+    """
+    密码验证函数，支持MD5和bcrypt两种格式
+    优先使用bcrypt验证，如果失败则尝试MD5（兼容旧数据）
+    如果MD5验证成功，会自动升级为bcrypt
+    """
+    # 先尝试bcrypt验证（新格式）
+    if bcrypt_check(password, stored_password):
+        return True, False  # (验证成功, 是否需要升级)
+    
+    # 尝试MD5验证（旧格式，兼容）
+    md5_hash = md5value(password)
+    if md5_hash == stored_password.lower():
+        return True, True  # (验证成功, 需要升级为bcrypt)
+    
+    return False, False  # (验证失败, 不需要升级)
 
 
 def dict_fetchall(cursor):  # cursor是执行sql_str后的记录，作入参

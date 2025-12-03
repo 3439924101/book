@@ -7,7 +7,7 @@
 """
 from django.core.management.base import BaseCommand
 from myapp.models import User
-from myapp.utils import md5value
+from myapp.utils import bcrypt_hash
 
 
 class Command(BaseCommand):
@@ -50,7 +50,7 @@ class Command(BaseCommand):
         # role='0' 表示管理员，status='0' 表示正常状态
         user = User.objects.create(
             username=username,
-            password=md5value(password),  # 使用MD5加密密码
+            password=bcrypt_hash(password),  # 使用bcrypt加密密码
             role='0',  # '0' 表示管理员
             status='0',  # '0' 表示正常状态
         )

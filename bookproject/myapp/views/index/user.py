@@ -9,7 +9,7 @@ from myapp.auth.authentication import TokenAuthtication
 from myapp.handler import APIResponse
 from myapp.models import User
 from myapp.serializers import UserSerializer, LoginLogSerializer
-from myapp.utils import md5value
+from myapp.utils import md5value, bcrypt_hash, check_password
 
 
 def make_login_log(request):
@@ -32,38 +32,48 @@ def make_login_log(request):
 @api_view(['POST'])
 def login(request):
     username = request.data['username']
-    password = utils.md5value(request.data['password'])
+    password = request.data['password']
 
-    users = User.objects.filter(username=username, password=password)
-    if len(users) > 0:
-        user = users[0]
+    try:
+        user = User.objects.get(username=username)
+    except User.DoesNotExist:
+        return APIResponse(code=1, msg='用户名或密码错误')
 
-        # 前台登录只允许普通用户（role='1'），拒绝管理员（role='0'）和演示账号（role='2'）
-        if user.role == '0':
-            return APIResponse(code=1, msg='该帐号为后台管理员帐号，请使用后台登录入口')
-        if user.role == '2':
-            return APIResponse(code=1, msg='演示账号只能登录后台系统，请使用后台登录入口')
+    # 前台登录只允许普通用户（role='1'），拒绝管理员（role='0'）和演示账号（role='2'）
+    if user.role == '0':
+        return APIResponse(code=1, msg='该帐号为后台管理员帐号，请使用后台登录入口')
+    if user.role == '2':
+        return APIResponse(code=1, msg='演示账号只能登录后台系统，请使用后台登录入口')
 
-        # 使用UUID生成随机token（解决token可预测问题）
-        new_token = str(uuid.uuid4()).replace('-', '')
-        # 设置token过期时间为7天后（解决token永久有效问题）
-        expire_time = datetime.datetime.now() + datetime.timedelta(days=7)
+    # 验证密码（支持MD5和bcrypt，自动升级）
+    is_valid, need_upgrade = check_password(password, user.password)
+    if not is_valid:
+        return APIResponse(code=1, msg='用户名或密码错误')
 
-        data = {
-            'username': username,
-            'password': password,
-            'token': new_token,  # 使用UUID生成随机token
-            'token_expire_time': expire_time  # 设置过期时间
-        }
-        serializer = UserSerializer(user, data=data)
-        if serializer.is_valid():
-            serializer.save()
-            make_login_log(request)
-            return APIResponse(code=0, msg='登录成功', data=serializer.data)
-        else:
-            print(serializer.errors)
+    # 如果密码是MD5格式，自动升级为bcrypt
+    if need_upgrade:
+        user.password = bcrypt_hash(password)
+        user.save(update_fields=['password'])
 
-    return APIResponse(code=1, msg='用户名或密码错误')
+    # 使用UUID生成随机token（解决token可预测问题）
+    new_token = str(uuid.uuid4()).replace('-', '')
+    # 设置token过期时间为7天后（解决token永久有效问题）
+    expire_time = datetime.datetime.now() + datetime.timedelta(days=7)
+
+    data = {
+        'username': username,
+        'token': new_token,  # 使用UUID生成随机token
+        'token_expire_time': expire_time  # 设置过期时间
+    }
+    serializer = UserSerializer(user, data=data)
+    if serializer.is_valid():
+        serializer.save()
+        make_login_log(request)
+        return APIResponse(code=0, msg='登录成功', data=serializer.data)
+    else:
+        print(serializer.errors)
+
+    return APIResponse(code=1, msg='登录失败')
 
 
 @api_view(['POST'])
@@ -82,11 +92,10 @@ def register(request):
 
     data = {
         'username': username,
-        'password': password,
+        'password': bcrypt_hash(password),  # 使用bcrypt加密
         'role': '1',  # 普通用户
         'status': '0',
     }
-    data.update({'password': utils.md5value(request.data['password'])})
     serializer = UserSerializer(data=data)
     if serializer.is_valid():
         serializer.save()
@@ -150,14 +159,16 @@ def updatePwd(request):
     if not password or not newPassword1 or not newPassword2:
         return APIResponse(code=1, msg='不能为空')
 
-    if user.password != utils.md5value(password):
+    # 验证原密码（支持MD5和bcrypt）
+    is_valid, need_upgrade = check_password(password, user.password)
+    if not is_valid:
         return APIResponse(code=1, msg='原密码不正确')
 
     if newPassword1 != newPassword2:
         return APIResponse(code=1, msg='两次密码不一致')
 
     data = request.data.copy()
-    data.update({'password': utils.md5value(newPassword1)})
+    data.update({'password': bcrypt_hash(newPassword1)})  # 新密码使用bcrypt加密
     serializer = UserSerializer(user, data=data)
     if serializer.is_valid():
         serializer.save()
