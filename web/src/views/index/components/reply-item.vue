@@ -11,6 +11,7 @@
           <div class="time">{{ reply.comment_time }}</div>
         </div>
         <div class="float-right">
+          <span v-if="isMyReply" @click="handleDelete" class="delete-btn">删除</span>
           <span @click="handleReply">回复</span>
           <span @click="handleLike">推荐</span>
           <span class="num">{{ reply.like_count }}</span>
@@ -29,6 +30,9 @@
           :handle-user-profile="handleUserProfile"
           :on-reply="onReply"
           :on-like="onLike"
+          :current-user-id="currentUserId"
+          :on-delete="onDelete"
+          :show-toggle="false"
         />
       </div>
     </div>
@@ -62,6 +66,24 @@ export default {
     onLike: {
       type: Function,
       required: true
+    },
+    currentUserId: {
+      type: [Number, String],
+      default: null
+    },
+    onDelete: {
+      type: Function,
+      default: null
+    },
+    showToggle: {
+      type: Boolean,
+      default: true
+    }
+  },
+  computed: {
+    isMyReply () {
+      // 检查是否是当前用户的回复
+      return this.currentUserId && this.reply.user_id && String(this.reply.user_id) === String(this.currentUserId)
     }
   },
   methods: {
@@ -70,6 +92,11 @@ export default {
     },
     handleLike () {
       this.onLike(this.reply.id)
+    },
+    handleDelete () {
+      if (this.onDelete) {
+        this.onDelete(this.reply.id)
+      }
     }
   }
 }
@@ -178,6 +205,14 @@ export default {
     span {
       margin-left: 19px;
       cursor: pointer;
+    }
+    
+    .delete-btn {
+      color: #ff4d4f;
+      
+      &:hover {
+        color: #ff7875;
+      }
     }
 
     .num {

@@ -109,6 +109,7 @@ class CommentSerializer(serializers.ModelSerializer):
     user_avatar = serializers.SerializerMethodField()
     parent_username = serializers.SerializerMethodField()
     parent_user_id = serializers.SerializerMethodField()
+    user_id = serializers.SerializerMethodField()
     replies = serializers.SerializerMethodField()
 
     def get_username(self, obj):
@@ -143,6 +144,10 @@ class CommentSerializer(serializers.ModelSerializer):
             return obj.parent_comment.user.id
         return None
     
+    def get_user_id(self, obj):
+        """获取评论用户的ID"""
+        return obj.user.id if obj.user else None
+    
     def get_replies(self, obj):
         """递归获取所有回复"""
         replies = obj.replies.all().select_related('user', 'parent_comment__user').order_by('comment_time')
@@ -150,7 +155,7 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ['id', 'content', 'comment_time', 'like_count', 'book', 'user', 'parent_comment',
+        fields = ['id', 'content', 'comment_time', 'like_count', 'book', 'user', 'user_id', 'parent_comment',
                   'title', 'username', 'user_avatar', 'parent_username', 'parent_user_id', 'replies']
 
 

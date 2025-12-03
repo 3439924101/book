@@ -78,13 +78,30 @@ def create(request):
 @api_view(['POST'])
 def delete(request):
     try:
-        ids = request.GET.get('ids')
-        ids_arr = ids.split(',')
-        Comment.objects.filter(id__in=ids_arr).delete()
-    except Comment.DoesNotExist:
-        return APIResponse(code=1, msg='对象不存在')
-
-    return APIResponse(code=0, msg='删除成功')
+        comment_id = request.GET.get('id') or request.data.get('id')
+        user_id = request.GET.get('userId') or request.data.get('userId')
+        
+        if not comment_id:
+            return APIResponse(code=1, msg='评论ID不能为空')
+        
+        if not user_id:
+            return APIResponse(code=1, msg='用户ID不能为空')
+        
+        try:
+            comment = Comment.objects.get(id=comment_id)
+        except Comment.DoesNotExist:
+            return APIResponse(code=1, msg='评论不存在')
+        
+        # 检查是否是评论所有者
+        if str(comment.user.id) != str(user_id):
+            return APIResponse(code=1, msg='只能删除自己的评论')
+        
+        # 删除评论（级联删除会同时删除所有回复）
+        comment.delete()
+        return APIResponse(code=0, msg='删除成功')
+    except Exception as e:
+        print(f"删除评论错误: {str(e)}")
+        return APIResponse(code=1, msg='删除失败: ' + str(e))
 
 
 @api_view(['POST'])

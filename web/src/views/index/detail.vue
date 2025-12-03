@@ -197,6 +197,7 @@
                       <div class="time">{{ item.comment_time }}</div>
                     </div>
                     <div class="float-right">
+                      <span v-if="isMyComment(item)" @click="deleteComment(item.id)" class="delete-btn">删除</span>
                       <span @click="startReply(item)">回复</span>
                       <span @click="like(item.id)">推荐</span>
                       <span class="num">{{ item.like_count }}</span>
@@ -206,16 +207,26 @@
                   
                   <!-- 回复列表 -->
                   <div class="replies-list" v-if="item.replies && item.replies.length > 0">
-                    <reply-item
-                      v-for="reply in item.replies"
-                      :key="reply.id"
-                      :reply="reply"
-                      :parent-comment="item"
-                      :get-avatar-url="getAvatarUrl"
-                      :handle-user-profile="handleUserProfile"
-                      :on-reply="startReplyToReply"
-                      :on-like="like"
-                    />
+                    <div class="replies-toggle">
+                      <span @click="toggleReplies(item.id)" class="toggle-btn">
+                        {{ expandedReplies.has(item.id) ? '收起' : `展开 ${getTotalRepliesCount(item)} 条回复` }}
+                      </span>
+                    </div>
+                    <div v-show="expandedReplies.has(item.id)">
+                      <reply-item
+                        v-for="reply in item.replies"
+                        :key="reply.id"
+                        :reply="reply"
+                        :parent-comment="item"
+                        :get-avatar-url="getAvatarUrl"
+                        :handle-user-profile="handleUserProfile"
+                        :on-reply="startReplyToReply"
+                        :on-like="like"
+                        :current-user-id="currentUserId"
+                        :on-delete="deleteComment"
+                        :show-toggle="false"
+                      />
+                    </div>
                   </div>
                   
                   <!-- 回复输入框 -->
@@ -278,7 +289,7 @@ import {
   listApi as listBookList,
   addCollectUserApi
 } from '@/api/index/book'
-import {listApi as listCommentListApi, createApi as createCommentApi, likeApi} from '@/api/index/comment'
+import {listApi as listCommentListApi, createApi as createCommentApi, likeApi, deleteApi as deleteCommentApi} from '@/api/index/comment'
 import {createApi} from '@/api/index/borrow'
 import {infoApi} from '@/api/index/user'
 
@@ -303,13 +314,19 @@ export default {
       currentUserAvatar: require('@/assets/images/avatar.jpg'),
       replyingTo: null, // 当前正在回复的评论ID
       replyText: '', // 回复内容
-      replyParentId: null // 回复的父评论ID（用于嵌套回复）
+      replyParentId: null, // 回复的父评论ID（用于嵌套回复）
+      expandedReplies: new Set(), // 展开的回复列表（存储主评论ID）
+      currentUserId: null, // 当前登录用户ID
+      isFirstLoad: false // 是否是首次加载
     }
   },
   mounted () {
     this.bookId = this.$route.query.id.trim()
+    this.currentUserId = this.$store.state.user.userId
     this.getBookDetail()
     this.getRecommendBook()
+    // 首次加载时，标记为首次加载
+    this.isFirstLoad = true
     this.getCommentList()
     this.getUserInfo()
   },
@@ -561,13 +578,46 @@ export default {
       })
     },
     getCommentList () {
+      // 保存当前展开的状态
+      const previousExpanded = new Set(this.expandedReplies)
+      
       listCommentListApi({bookId: this.bookId, order: this.order}).then(res => {
         this.commentData = res.data
+        
+        // 如果是首次加载，默认折叠所有回复
+        if (this.isFirstLoad) {
+          this.expandedReplies.clear()
+          this.isFirstLoad = false
+        } else {
+          // 非首次加载，恢复之前展开的状态
+          this.expandedReplies = previousExpanded
+          // 确保新加载的评论如果有回复，如果之前是展开的，保持展开
+          res.data.forEach(comment => {
+            if (comment.replies && comment.replies.length > 0) {
+              // 如果之前这个评论是展开的，保持展开
+              if (previousExpanded.has(comment.id)) {
+                this.expandedReplies.add(comment.id)
+              }
+            }
+          })
+        }
+        
         // 调试：检查头像数据
         console.log('Comment data:', res.data.map(c => ({username: c.username, avatar: c.user_avatar})))
       }).catch(err => {
         console.log(err)
       })
+    },
+    getTotalRepliesCount (comment) {
+      // 递归计算所有回复的总数（包括嵌套回复）
+      if (!comment.replies || comment.replies.length === 0) {
+        return 0
+      }
+      let count = comment.replies.length
+      comment.replies.forEach(reply => {
+        count += this.getTotalRepliesCount(reply)
+      })
+      return count
     },
     sortCommentList (sortType) {
       if (sortType === 'recent') {
@@ -620,6 +670,9 @@ export default {
         return
       }
       
+      // 保存当前展开状态，确保回复后保持展开
+      const wasExpanded = this.expandedReplies.has(parentCommentId)
+      
       let data = {
         content: text,
         book: this.bookId,
@@ -631,6 +684,12 @@ export default {
         this.replyText = ''
         this.replyingTo = null
         this.replyParentId = null
+        
+        // 如果之前是展开的，确保回复后也展开
+        if (wasExpanded) {
+          this.expandedReplies.add(parentCommentId)
+        }
+        
         this.getCommentList()
       }).catch(err => {
         console.log(err)
@@ -641,6 +700,44 @@ export default {
       this.replyingTo = null
       this.replyParentId = null
       this.replyText = ''
+    },
+    isMyComment (comment) {
+      // 检查是否是当前用户的评论
+      return this.currentUserId && comment.user_id && String(comment.user_id) === String(this.currentUserId)
+    },
+    deleteComment (commentId) {
+      if (!this.currentUserId) {
+        this.$message.warn('请先登录！')
+        return
+      }
+      
+      this.$confirm({
+        title: '确认删除',
+        content: '确定要删除这条评论吗？删除后无法恢复。',
+        onOk: () => {
+          deleteCommentApi({id: commentId, userId: this.currentUserId}).then(res => {
+            if (res.code === 0) {
+              this.$message.success('删除成功')
+              this.getCommentList()
+            } else {
+              this.$message.error(res.msg || '删除失败')
+            }
+          }).catch(err => {
+            console.log(err)
+            this.$message.error('删除失败，请重试')
+          })
+        }
+      })
+    },
+    toggleReplies (commentId) {
+      // 切换回复列表的展开/折叠状态
+      if (this.expandedReplies.has(commentId)) {
+        this.expandedReplies.delete(commentId)
+      } else {
+        this.expandedReplies.add(commentId)
+      }
+      // 触发响应式更新
+      this.$forceUpdate()
     }
   }
 }
@@ -1357,6 +1454,21 @@ export default {
   margin-top: 0;
   padding-top: 0;
   border-top: 1px dashed #cedce4;
+  
+  .replies-toggle {
+    padding: 8px 0;
+    margin-left: 0;
+    
+    .toggle-btn {
+      color: #4684e2;
+      font-size: 14px;
+      cursor: pointer;
+      
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
   
   // 确保第一个回复项紧贴上边框
   .reply-item:first-child {
