@@ -100,5 +100,9 @@ urlpatterns = [
     path('index/address/update', views.index.address.update),
     path('index/address/delete', views.index.address.delete),
     path('index/recharge/create', views.index.recharge.create),
+    path('index/recharge/pay', views.index.recharge.pay),
+    path('index/recharge/list', views.index.recharge.list_api),
+    path('index/recharge/detail', views.index.recharge.detail),
+    path('index/recharge/cancel', views.index.recharge.cancel),
 
 ]

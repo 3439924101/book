@@ -55,6 +55,10 @@
           <img src="@/assets/images/order-point-icon.svg">
           <span>我的积分</span>
         </div>
+        <div class="mine-item flex-view" @click="clickMenu('rechargeRecordView')">
+          <img src="@/assets/images/order-icon.svg">
+          <span>充值记录</span>
+        </div>
       </div>
     </div>
     <div class="setting-box">

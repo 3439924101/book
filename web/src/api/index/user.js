@@ -10,7 +10,11 @@ const api = {
   infoApi: '/myapp/index/user/info',
   updateApi: '/myapp/index/user/update',
   updatePwdApi: '/myapp/index/user/updatePwd',
-  rechargeApi: '/myapp/index/recharge/create',
+  rechargeCreateApi: '/myapp/index/recharge/create',
+  rechargePayApi: '/myapp/index/recharge/pay',
+  rechargeListApi: '/myapp/index/recharge/list',
+  rechargeDetailApi: '/myapp/index/recharge/detail',
+  rechargeCancelApi: '/myapp/index/recharge/cancel',
 }
 
 export const registerApi = function (data) {
@@ -68,9 +72,41 @@ export const updatePwdApi = function (params, data) {
   })
 }
 
-export const rechargeApi = function (data) {
+export const rechargeCreateApi = function (data) {
   return axios({
-    url: api.rechargeApi,
+    url: api.rechargeCreateApi,
+    method: 'post',
+    data: data
+  })
+}
+
+export const rechargePayApi = function (data) {
+  return axios({
+    url: api.rechargePayApi,
+    method: 'post',
+    data: data
+  })
+}
+
+export const rechargeListApi = function (params) {
+  return axios({
+    url: api.rechargeListApi,
+    method: 'get',
+    params: params
+  })
+}
+
+export const rechargeDetailApi = function (params) {
+  return axios({
+    url: api.rechargeDetailApi,
+    method: 'get',
+    params: params
+  })
+}
+
+export const rechargeCancelApi = function (data) {
+  return axios({
+    url: api.rechargeCancelApi,
     method: 'post',
     data: data
   })

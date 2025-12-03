@@ -43,13 +43,24 @@
           <div class="preview-note">（1元 = 10积分）</div>
         </div>
         
+        <div v-if="currentOrder" class="order-info">
+          <div class="order-item">
+            <span class="label">订单号：</span>
+            <span class="value">{{currentOrder.order_no}}</span>
+          </div>
+          <div class="order-item">
+            <span class="label">订单状态：</span>
+            <span class="value status-pending">待支付</span>
+          </div>
+        </div>
+        
         <div class="recharge-btn-wrapper">
           <button 
             class="recharge-btn" 
-            :disabled="currentAmount <= 0 || loading"
+            :disabled="currentAmount <= 0 || loading || paying"
             @click="handleRecharge"
           >
-            {{loading ? '充值中...' : '立即充值'}}
+            {{paying ? '支付中...' : loading ? '创建订单中...' : currentOrder ? '重新支付' : '立即充值'}}
           </button>
         </div>
       </div>
@@ -58,7 +69,7 @@
 </template>
 
 <script>
-import {infoApi, rechargeApi} from '@/api/index/user'
+import {infoApi, rechargeCreateApi, rechargePayApi} from '@/api/index/user'
 
 export default {
   name: 'ScoreView',
@@ -69,7 +80,9 @@ export default {
       selectedAmount: 0,
       customAmount: '',
       isCustomAmount: false,
-      loading: false
+      loading: false,
+      paying: false,
+      currentOrder: null
     }
   },
   computed: {
@@ -140,18 +153,60 @@ export default {
         title: '确认充值',
         content: `确认充值 ${this.currentAmount} 元，将获得 ${this.pointsToGet} 积分？`,
         onOk () {
-          that.loading = true
-          rechargeApi({amount: that.currentAmount}).then(res => {
-            that.$message.success(`充值成功！获得 ${res.data.points} 积分`)
-            that.score = res.data.total_score
-            // 重置选择
-            that.selectedAmount = 0
-            that.isCustomAmount = false
-            that.customAmount = ''
-            that.loading = false
-          }).catch(err => {
-            that.$message.error(err.msg || '充值失败')
-            that.loading = false
+          that.createOrder()
+        }
+      })
+    },
+    createOrder () {
+      // 第一步：创建订单
+      this.loading = true
+      rechargeCreateApi({amount: this.currentAmount}).then(res => {
+        this.currentOrder = res.data
+        this.loading = false
+        // 第二步：自动支付
+        this.payOrder()
+      }).catch(err => {
+        this.$message.error(err.msg || '创建订单失败')
+        this.loading = false
+      })
+    },
+    payOrder () {
+      // 第二步：支付订单
+      if (!this.currentOrder) {
+        this.$message.error('订单信息不存在')
+        return
+      }
+      
+      this.paying = true
+      this.$message.info('正在支付中...', 2)
+      
+      rechargePayApi({
+        order_id: this.currentOrder.order_id,
+        order_no: this.currentOrder.order_no,
+        simulate_fail: false  // 设置为 true 可以模拟支付失败
+      }).then(res => {
+        this.paying = false
+        this.$message.success(`支付成功！获得 ${res.data.points} 积分`)
+        this.score = res.data.total_score
+        // 重置选择
+        this.selectedAmount = 0
+        this.isCustomAmount = false
+        this.customAmount = ''
+        this.currentOrder = null
+      }).catch(err => {
+        this.paying = false
+        this.$message.error(err.msg || '支付失败')
+        // 支付失败后可以重试
+        if (this.currentOrder) {
+          this.$confirm({
+            title: '支付失败',
+            content: '是否重新支付？',
+            onOk: () => {
+              this.payOrder()
+            },
+            onCancel: () => {
+              this.currentOrder = null
+            }
           })
         }
       })
@@ -280,6 +335,37 @@ export default {
       .preview-note {
         color: #8c8c8c;
         font-size: 12px;
+      }
+    }
+
+    .order-info {
+      margin-bottom: 20px;
+      padding: 12px;
+      background: #fff3cd;
+      border-radius: 4px;
+      border-left: 3px solid #ffc107;
+
+      .order-item {
+        margin-bottom: 8px;
+        font-size: 14px;
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+
+        .label {
+          color: #856404;
+          font-weight: 600;
+        }
+
+        .value {
+          color: #856404;
+        }
+
+        .status-pending {
+          color: #ff9800;
+          font-weight: 600;
+        }
       }
     }
 

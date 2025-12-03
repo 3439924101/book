@@ -99,6 +99,11 @@ const constantRouterMap = [
             component: () => import('@/views/index/user/score-view')
           },
           {
+            path: 'rechargeRecordView',
+            name: 'rechargeRecordView',
+            component: () => import('@/views/index/user/recharge-record-view')
+          },
+          {
             path: 'commentView',
             name: 'commentView',
             component: () => import('@/views/index/user/comment-view')
