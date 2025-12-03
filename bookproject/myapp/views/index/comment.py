@@ -67,7 +67,11 @@ def create(request):
     
     serializer = CommentSerializer(data=data)
     if serializer.is_valid():
-        serializer.save()
+        comment = serializer.save()
+        # 如果是回复，默认标记为未读
+        if parent_comment_id:
+            comment.is_read = False
+            comment.save()
         return APIResponse(code=0, msg='创建成功', data=serializer.data)
     else:
         print(serializer.errors)
@@ -115,3 +119,51 @@ def like(request):
         return APIResponse(code=1, msg='对象不存在')
 
     return APIResponse(code=0, msg='推荐成功')
+
+
+@api_view(['GET'])
+def list_replies_to_me(request):
+    """获取回复我的评论"""
+    if request.method == 'GET':
+        userId = request.GET.get("userId", None)
+        
+        if not userId:
+            return APIResponse(code=1, msg='userId不能为空')
+        
+        # 获取所有回复我的评论（parent_comment的用户是我）
+        replies = Comment.objects.select_related("book", "user", "parent_comment__user", "parent_comment__book").filter(
+            parent_comment__user_id=userId
+        ).order_by('-comment_time')
+        
+        serializer = CommentSerializer(replies, many=True)
+        return APIResponse(code=0, msg='查询成功', data=serializer.data)
+
+
+@api_view(['POST'])
+def mark_as_read(request):
+    """标记回复为已读"""
+    try:
+        comment_id = request.GET.get('id') or request.data.get('id')
+        user_id = request.GET.get('userId') or request.data.get('userId')
+        
+        if not comment_id:
+            return APIResponse(code=1, msg='评论ID不能为空')
+        
+        if not user_id:
+            return APIResponse(code=1, msg='用户ID不能为空')
+        
+        try:
+            comment = Comment.objects.get(id=comment_id)
+        except Comment.DoesNotExist:
+            return APIResponse(code=1, msg='评论不存在')
+        
+        # 检查是否是回复我的评论
+        if not comment.parent_comment or str(comment.parent_comment.user.id) != str(user_id):
+            return APIResponse(code=1, msg='只能标记回复自己的评论')
+        
+        comment.is_read = True
+        comment.save()
+        return APIResponse(code=0, msg='标记成功')
+    except Exception as e:
+        print(f"标记已读错误: {str(e)}")
+        return APIResponse(code=1, msg='标记失败: ' + str(e))

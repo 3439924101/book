@@ -6,9 +6,11 @@ import axios from '@/utils/request.js'
 const api = {
   listApi: '/myapp/index/comment/list',
   listMyCommentsApi: '/myapp/index/comment/listMyComments',
+  listRepliesToMeApi: '/myapp/index/comment/listRepliesToMe',
   createApi: '/myapp/index/comment/create',
   deleteApi: '/myapp/index/comment/delete',
   likeApi: '/myapp/index/comment/like',
+  markAsReadApi: '/myapp/index/comment/markAsRead',
 }
 
 /**
@@ -79,6 +81,28 @@ export const listMyCommentsApi = function (params) {
   return axios({
     url: api.listMyCommentsApi,
     method: 'get',
+    params: params
+  })
+}
+
+/**
+ * 获取回复我的评论
+ */
+export const listRepliesToMeApi = function (params) {
+  return axios({
+    url: api.listRepliesToMeApi,
+    method: 'get',
+    params: params
+  })
+}
+
+/**
+ * 标记回复为已读
+ */
+export const markAsReadApi = function (params) {
+  return axios({
+    url: api.markAsReadApi,
+    method: 'post',
     params: params
   })
 }

@@ -152,11 +152,26 @@ class CommentSerializer(serializers.ModelSerializer):
         """递归获取所有回复"""
         replies = obj.replies.all().select_related('user', 'parent_comment__user').order_by('comment_time')
         return CommentSerializer(replies, many=True).data
+    
+    def to_representation(self, instance):
+        """重写序列化方法，包含父评论内容"""
+        data = super().to_representation(instance)
+        # 如果有关联的父评论，添加父评论的完整信息
+        if instance.parent_comment:
+            parent_data = {
+                'id': instance.parent_comment.id,
+                'content': instance.parent_comment.content,
+                'user_id': instance.parent_comment.user.id if instance.parent_comment.user else None,
+                'username': instance.parent_comment.user.username if instance.parent_comment.user else None,
+                'book': instance.parent_comment.book.id if instance.parent_comment.book else None
+            }
+            data['parent_comment'] = parent_data
+        return data
 
     class Meta:
         model = Comment
         fields = ['id', 'content', 'comment_time', 'like_count', 'book', 'user', 'user_id', 'parent_comment',
-                  'title', 'username', 'user_avatar', 'parent_username', 'parent_user_id', 'replies']
+                  'title', 'username', 'user_avatar', 'parent_username', 'parent_user_id', 'replies', 'is_read']
 
 
 class RecordSerializer(serializers.ModelSerializer):

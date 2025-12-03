@@ -107,6 +107,7 @@ class Comment(models.Model):
     parent_comment = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies')
     comment_time = models.DateTimeField(auto_now_add=True, null=True)
     like_count = models.IntegerField(default=0)
+    is_read = models.BooleanField(default=False)  # 标记回复是否已被被回复的用户阅读
 
     class Meta:
         db_table = "b_comment"

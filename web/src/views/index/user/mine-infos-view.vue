@@ -77,8 +77,8 @@
 <!--          <span>推送设置</span>-->
 <!--        </div>-->
         <div class="mine-item flex-view" @click="clickMenu('messageView')">
-          <img src="@/assets/images/setting-msg-icon.svg" alt="消息管理">
-          <span>消息管理</span>
+          <img src="@/assets/images/setting-msg-icon.svg" alt="站内通知">
+          <span>站内通知</span>
         </div>
       </div>
     </div>

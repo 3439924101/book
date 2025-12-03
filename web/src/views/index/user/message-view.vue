@@ -1,6 +1,6 @@
 <template>
   <div class="content-list">
-    <div class="list-title">我的消息</div>
+    <div class="list-title">站内通知</div>
     <a-spin :spinning="loading" style="min-height: 200px;">
       <div class="list-content">
       <div class="notification-view">
