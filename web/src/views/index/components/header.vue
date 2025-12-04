@@ -44,9 +44,9 @@
         <button class="login btn hidden-sm" @click="goLogin()">登录</button>
       </template>
 
-      <div class="right-icon" @click="msgVisible=true">
+      <div class="right-icon" @click="openMessageDrawer">
         <img src="@/assets/images/message-icon.svg" class="bell-icon">
-        <span class="msg-point" style=""></span>
+        <span class="msg-point" v-if="unreadNoticeCount > 0"></span>
       </div>
       <div class="msg-entry">
         <a-drawer
@@ -99,23 +99,30 @@ export default {
       msgVisible: false,
       msgData: [],
       userAvatar: require('@/assets/images/avatar.jpg'),
-      unreadReplyCount: 0
+      unreadReplyCount: 0,
+      unreadNoticeCount: 0
     }
   },
   mounted () {
     this.getMessageList()
     this.getUserAvatar()
     this.getUnreadReplyCount()
+    this.getUnreadNoticeCount()
     // 定期刷新未读数量（每30秒）
     this.unreadTimer = setInterval(() => {
       this.getUnreadReplyCount()
+      this.getUnreadNoticeCount()
     }, 30000)
+    // 监听站内通知页面标记已读的事件
+    this.$root.$on('update-notice-count', this.getUnreadNoticeCount)
   },
   beforeDestroy () {
     // 清除定时器
     if (this.unreadTimer) {
       clearInterval(this.unreadTimer)
     }
+    // 移除事件监听
+    this.$root.$off('update-notice-count', this.getUnreadNoticeCount)
   },
   methods: {
     getUserAvatar () {
@@ -134,9 +141,75 @@ export default {
       listApi().then(res => {
         this.msgData = res.data
         this.loading = false
+        // 更新未读消息数量
+        this.updateUnreadNoticeCount()
       }).catch(err => {
         console.log(err)
         this.loading = false
+      })
+    },
+    getUnreadNoticeCount () {
+      listApi().then(res => {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+          // 获取用户上次查看站内消息的时间
+          const lastViewTime = this.getLastNoticeViewTime()
+          
+          // 检查是否有新消息（创建时间晚于上次查看时间）
+          const hasNewNotice = res.data.some(notice => {
+            if (!notice.create_time) return false
+            const noticeTime = new Date(notice.create_time).getTime()
+            return noticeTime > lastViewTime
+          })
+          
+          this.unreadNoticeCount = hasNewNotice ? 1 : 0
+        } else {
+          this.unreadNoticeCount = 0
+        }
+      }).catch(err => {
+        console.log('获取站内消息失败:', err)
+        this.unreadNoticeCount = 0
+      })
+    },
+    updateUnreadNoticeCount () {
+      // 根据消息列表更新未读数量
+      if (this.msgData && Array.isArray(this.msgData) && this.msgData.length > 0) {
+        const lastViewTime = this.getLastNoticeViewTime()
+        
+        const hasNewNotice = this.msgData.some(notice => {
+          if (!notice.create_time) return false
+          const noticeTime = new Date(notice.create_time).getTime()
+          return noticeTime > lastViewTime
+        })
+        
+        this.unreadNoticeCount = hasNewNotice ? 1 : 0
+      } else {
+        this.unreadNoticeCount = 0
+      }
+    },
+    getLastNoticeViewTime () {
+      // 从localStorage获取用户上次查看站内消息的时间
+      const userId = this.$store.state.user.userId
+      if (!userId) return 0
+      
+      const key = `last_notice_view_time_${userId}`
+      const lastViewTime = localStorage.getItem(key)
+      return lastViewTime ? parseInt(lastViewTime, 10) : 0
+    },
+    setLastNoticeViewTime () {
+      // 保存用户当前查看站内消息的时间到localStorage
+      const userId = this.$store.state.user.userId
+      if (!userId) return
+      
+      const key = `last_notice_view_time_${userId}`
+      localStorage.setItem(key, Date.now().toString())
+    },
+    openMessageDrawer () {
+      // 打开抽屉时，记录查看时间并更新未读数量
+      this.msgVisible = true
+      this.setLastNoticeViewTime()
+      // 延迟一下再更新，确保消息列表已加载
+      this.$nextTick(() => {
+        this.updateUnreadNoticeCount()
       })
     },
     search () {
@@ -161,6 +234,8 @@ export default {
     },
     onClose () {
       this.msgVisible = false;
+      // 关闭抽屉时也更新未读数量（以防消息列表有更新）
+      this.updateUnreadNoticeCount()
     },
     goToMessageNotifications () {
       // 跳转到消息通知页面

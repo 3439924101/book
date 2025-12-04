@@ -44,6 +44,8 @@ export default {
   },
   mounted () {
     this.getMessageList()
+    // 进入页面时，自动标记站内消息为已读
+    this.markNoticesAsRead()
   },
   methods: {
     getMessageList () {
@@ -55,6 +57,18 @@ export default {
         console.log(err)
         this.loading = false
       })
+    },
+    markNoticesAsRead () {
+      // 保存用户当前查看站内消息的时间到localStorage
+      // 这样header组件中的小红点就会消失
+      const userId = this.$store.state.user.userId
+      if (!userId) return
+      
+      const key = `last_notice_view_time_${userId}`
+      localStorage.setItem(key, Date.now().toString())
+      
+      // 通知header组件更新未读数量（通过事件总线）
+      this.$root.$emit('update-notice-count')
     }
   }
 }
