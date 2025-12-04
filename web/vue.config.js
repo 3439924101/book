@@ -1,5 +1,6 @@
 const path = require('path')
 const webpack = require('webpack')
+const fs = require('fs')
 const buildDate = JSON.stringify(new Date().toLocaleString())
 
 function resolve (dir) {
@@ -27,6 +28,15 @@ const vueConfig = {
     config.resolve.alias.set('@$', resolve('src'))
   },
 
+  // 配置开发服务器使用 HTTPS
+  devServer: {
+    https: {
+      key: fs.readFileSync(path.join(__dirname, 'ssl/key.pem')),
+      cert: fs.readFileSync(path.join(__dirname, 'ssl/cert.pem'))
+    },
+    port: 8080,
+    host: 'localhost'
+  },
 
   css: {
     loaderOptions: {
