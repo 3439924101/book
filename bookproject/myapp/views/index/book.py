@@ -401,6 +401,25 @@ def list_api(request):
                     elif price_filter == 'paid':
                         books = books.exclude(Q(price__isnull=True) | Q(price='') | Q(price='0'))
                     
+                    # 应用分类筛选
+                    if c and int(c) > -1:
+                        ids = [c]
+                        classifications = Classification.objects.filter(pid=c)
+                        serializer = ClassificationSerializer(classifications, many=True)
+                        subData = serializer.data
+                        for item in subData:
+                            # 添加二级分类的id
+                            ids.append(item['id'])
+                        books = books.filter(classification_id__in=ids)
+                    
+                    # 应用标签筛选
+                    if tag:
+                        try:
+                            tag_obj = Tag.objects.get(id=tag)
+                            books = books.filter(tag=tag_obj)
+                        except Tag.DoesNotExist:
+                            pass
+                    
                     if books.exists():
                         serializer = ListBookSerializer(books, many=True)
                         return APIResponse(code=0, msg=msg, data=serializer.data)
@@ -412,6 +431,26 @@ def list_api(request):
                             books = books.filter(Q(price__isnull=True) | Q(price='') | Q(price='0'))
                         elif price_filter == 'paid':
                             books = books.exclude(Q(price__isnull=True) | Q(price='') | Q(price='0'))
+                        
+                        # 应用分类筛选
+                        if c and int(c) > -1:
+                            ids = [c]
+                            classifications = Classification.objects.filter(pid=c)
+                            serializer = ClassificationSerializer(classifications, many=True)
+                            subData = serializer.data
+                            for item in subData:
+                                # 添加二级分类的id
+                                ids.append(item['id'])
+                            books = books.filter(classification_id__in=ids)
+                        
+                        # 应用标签筛选
+                        if tag:
+                            try:
+                                tag_obj = Tag.objects.get(id=tag)
+                                books = books.filter(tag=tag_obj)
+                            except Tag.DoesNotExist:
+                                pass
+                        
                         books = books.order_by('-pv')[:50]
                         serializer = ListBookSerializer(books, many=True)
                         return APIResponse(code=0, msg='推荐成功（基于热门）', data=serializer.data)
