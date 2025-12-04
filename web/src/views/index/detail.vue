@@ -199,7 +199,13 @@
                     <div class="float-right">
                       <span v-if="isMyComment(item)" @click="deleteComment(item.id)" class="delete-btn">删除</span>
                       <span @click="startReply(item)">回复</span>
-                      <span @click="like(item.id)">推荐</span>
+                      <span 
+                        @click="like(item.id)" 
+                        :class="{'liked': item.is_liked}"
+                        class="like-btn"
+                      >
+                        {{ item.is_liked ? '取消推荐' : '推荐' }}
+                      </span>
                       <span class="num">{{ item.like_count }}</span>
                     </div>
                   </div>
@@ -571,17 +577,59 @@ export default {
       }
     },
     like (commentId) {
-      likeApi({commentId: commentId}).then(res => {
-        this.getCommentList()
+      // 获取当前用户ID
+      const userId = this.currentUserId || this.$store.state.user.userId
+      
+      if (!userId) {
+        this.$message.warn('请先登录！')
+        return
+      }
+      
+      // 查找评论（包括嵌套回复）
+      let comment = this.commentData.find(c => c.id === commentId)
+      if (!comment) {
+        // 在回复中查找
+        for (let c of this.commentData) {
+          if (c.replies) {
+            comment = c.replies.find(r => r.id === commentId)
+            if (comment) break
+          }
+        }
+      }
+      
+      // 判断当前状态
+      const isLiked = comment && comment.is_liked
+      
+      likeApi({commentId: commentId, userId: userId}).then(res => {
+        if (res.code === 0) {
+          // 更新本地状态
+          if (comment) {
+            comment.is_liked = res.data && res.data.is_liked !== undefined ? res.data.is_liked : !isLiked
+            if (comment.is_liked) {
+              comment.like_count = (comment.like_count || 0) + 1
+            } else {
+              comment.like_count = Math.max(0, (comment.like_count || 0) - 1)
+            }
+          }
+          
+          // 刷新列表以同步数据
+          this.getCommentList()
+          
+          this.$message.success(isLiked ? '已取消推荐' : '推荐成功')
+        } else {
+          this.$message.error(res.msg || '操作失败')
+        }
       }).catch(err => {
         console.log(err)
+        this.$message.error('操作失败，请重试')
       })
     },
     getCommentList () {
       // 保存当前展开的状态
       const previousExpanded = new Set(this.expandedReplies)
       
-      listCommentListApi({bookId: this.bookId, order: this.order}).then(res => {
+      const userId = this.currentUserId || this.$store.state.user.userId
+      listCommentListApi({bookId: this.bookId, order: this.order, userId: userId}).then(res => {
         this.commentData = res.data
         
         // 如果是首次加载，默认折叠所有回复
@@ -1419,6 +1467,24 @@ export default {
         span {
           margin-left: 19px;
           cursor: pointer;
+        }
+        
+        .like-btn {
+          color: #4684e2;
+          
+          &.liked {
+            color: #999;
+          }
+          
+          &:hover {
+            color: #2d5aa0;
+            text-decoration: underline;
+          }
+          
+          &.liked:hover {
+            color: #999;
+            text-decoration: none;
+          }
         }
 
         .num {

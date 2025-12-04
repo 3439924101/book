@@ -113,6 +113,18 @@ class Comment(models.Model):
         db_table = "b_comment"
 
 
+class CommentLike(models.Model):
+    """评论推荐关系表，记录用户对评论的推荐"""
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, related_name='user_comment_likes')
+    comment = models.ForeignKey(Comment, on_delete=models.CASCADE, null=True, related_name='comment_likes')
+    create_time = models.DateTimeField(auto_now_add=True, null=True)
+
+    class Meta:
+        db_table = "b_comment_like"
+        unique_together = ('user', 'comment')  # 确保每个用户对每条评论只能推荐一次
+
+
 class Record(models.Model):
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, related_name='user_record')

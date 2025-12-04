@@ -4,7 +4,7 @@ from django.db.models import Prefetch
 
 from myapp.auth.authentication import AdminTokenAuthtication
 from myapp.handler import APIResponse
-from myapp.models import Comment
+from myapp.models import Comment, CommentLike
 from myapp.permission.permission import isDemoAdminUser
 from myapp.serializers import CommentSerializer
 
@@ -29,7 +29,9 @@ def list_api(request):
                 Prefetch('replies', queryset=Comment.objects.select_related('user', 'parent_comment__user').order_by('comment_time'))
             ).order_by(orderBy)
             # print(comments)
-            serializer = CommentSerializer(comments, many=True)
+            # 获取当前用户ID（可选），用于判断 is_liked
+            userId = request.GET.get("userId", None)
+            serializer = CommentSerializer(comments, many=True, context={'userId': userId})
             return APIResponse(code=0, msg='查询成功', data=serializer.data)
         else:
             return APIResponse(code=1, msg='bookId不能为空')
@@ -48,7 +50,7 @@ def list_my_comment(request):
 
             comments = Comment.objects.select_related("book", "user").filter(user=userId).order_by(orderBy)
             # print(comments)
-            serializer = CommentSerializer(comments, many=True)
+            serializer = CommentSerializer(comments, many=True, context={'userId': userId})
             return APIResponse(code=0, msg='查询成功', data=serializer.data)
         else:
             return APIResponse(code=1, msg='userId不能为空')
@@ -112,13 +114,39 @@ def delete(request):
 def like(request):
     try:
         commentId = request.GET.get('commentId')
-        comment = Comment.objects.get(pk=commentId)
-        comment.like_count += 1
-        comment.save()
-    except Comment.DoesNotExist:
-        return APIResponse(code=1, msg='对象不存在')
-
-    return APIResponse(code=0, msg='推荐成功')
+        userId = request.GET.get('userId') or request.data.get('userId')
+        
+        if not commentId:
+            return APIResponse(code=1, msg='评论ID不能为空')
+        
+        if not userId:
+            return APIResponse(code=1, msg='用户ID不能为空')
+        
+        try:
+            comment = Comment.objects.get(pk=commentId)
+        except Comment.DoesNotExist:
+            return APIResponse(code=1, msg='评论不存在')
+        
+        # 检查用户是否已经推荐过这条评论
+        like_obj = CommentLike.objects.filter(user_id=userId, comment_id=commentId).first()
+        
+        if like_obj:
+            # 已推荐，执行取消推荐操作
+            like_obj.delete()
+            # 减少推荐数（确保不小于0）
+            comment.like_count = max(0, comment.like_count - 1)
+            comment.save()
+            return APIResponse(code=0, msg='已取消推荐', data={'is_liked': False})
+        else:
+            # 未推荐，执行推荐操作
+            CommentLike.objects.create(user_id=userId, comment_id=commentId)
+            # 增加推荐数
+            comment.like_count += 1
+            comment.save()
+            return APIResponse(code=0, msg='推荐成功', data={'is_liked': True})
+    except Exception as e:
+        print(f"推荐评论错误: {str(e)}")
+        return APIResponse(code=1, msg='操作失败: ' + str(e))
 
 
 @api_view(['GET'])
@@ -135,7 +163,7 @@ def list_replies_to_me(request):
             parent_comment__user_id=userId
         ).order_by('-comment_time')
         
-        serializer = CommentSerializer(replies, many=True)
+        serializer = CommentSerializer(replies, many=True, context={'userId': userId})
         return APIResponse(code=0, msg='查询成功', data=serializer.data)
 
 

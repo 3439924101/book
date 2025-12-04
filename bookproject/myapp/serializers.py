@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.utils import timezone
 
-from myapp.models import Book, Classification, Tag, User, Comment, Record, LoginLog, Borrow, BorrowLog, OpLog, Banner, \
+from myapp.models import Book, Classification, Tag, User, Comment, CommentLike, Record, LoginLog, Borrow, BorrowLog, OpLog, Banner, \
     Ad, Notice, ErrorLog, Address, RechargeOrder
 
 
@@ -111,6 +111,7 @@ class CommentSerializer(serializers.ModelSerializer):
     parent_user_id = serializers.SerializerMethodField()
     user_id = serializers.SerializerMethodField()
     replies = serializers.SerializerMethodField()
+    is_liked = serializers.SerializerMethodField()
 
     def get_username(self, obj):
         return obj.user.username if obj.user else None
@@ -151,7 +152,29 @@ class CommentSerializer(serializers.ModelSerializer):
     def get_replies(self, obj):
         """递归获取所有回复"""
         replies = obj.replies.all().select_related('user', 'parent_comment__user').order_by('comment_time')
-        return CommentSerializer(replies, many=True).data
+        # 传递上下文（包含当前用户ID）给嵌套的序列化器
+        return CommentSerializer(replies, many=True, context=self.context).data
+    
+    def get_is_liked(self, obj):
+        """检查当前用户是否已推荐这条评论"""
+        try:
+            request = self.context.get('request')
+            if request and hasattr(request, 'user') and request.user and not request.user.is_anonymous:
+                return CommentLike.objects.filter(user=request.user, comment=obj).exists()
+            # 如果没有request，尝试从context中获取userId
+            userId = self.context.get('userId')
+            if userId:
+                # 确保 userId 是整数类型
+                try:
+                    userId_int = int(userId)
+                    return CommentLike.objects.filter(user_id=userId_int, comment=obj).exists()
+                except (ValueError, TypeError):
+                    return False
+            return False
+        except Exception as e:
+            # 如果 CommentLike 表不存在（迁移未执行），返回 False
+            print(f"检查推荐状态错误: {str(e)}")
+            return False
     
     def to_representation(self, instance):
         """重写序列化方法，包含父评论内容"""
@@ -171,7 +194,7 @@ class CommentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
         fields = ['id', 'content', 'comment_time', 'like_count', 'book', 'user', 'user_id', 'parent_comment',
-                  'title', 'username', 'user_avatar', 'parent_username', 'parent_user_id', 'replies', 'is_read']
+                  'title', 'username', 'user_avatar', 'parent_username', 'parent_user_id', 'replies', 'is_read', 'is_liked']
 
 
 class RecordSerializer(serializers.ModelSerializer):

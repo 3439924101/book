@@ -13,7 +13,13 @@
         <div class="float-right">
           <span v-if="isMyReply" @click="handleDelete" class="delete-btn">删除</span>
           <span @click="handleReply">回复</span>
-          <span @click="handleLike">推荐</span>
+          <span 
+            @click="handleLike" 
+            :class="{'liked': reply.is_liked}"
+            class="like-btn"
+          >
+            {{ reply.is_liked ? '取消推荐' : '推荐' }}
+          </span>
           <span class="num">{{ reply.like_count }}</span>
         </div>
       </div>
@@ -205,6 +211,24 @@ export default {
     span {
       margin-left: 19px;
       cursor: pointer;
+    }
+    
+    .like-btn {
+      color: #4684e2;
+      
+      &.liked {
+        color: #999;
+      }
+      
+      &:hover {
+        color: #2d5aa0;
+        text-decoration: underline;
+      }
+      
+      &.liked:hover {
+        color: #999;
+        text-decoration: none;
+      }
     }
     
     .delete-btn {

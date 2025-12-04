@@ -26,7 +26,7 @@
     </div>
     
     <div class="list-content">
-      <a-spin :spinning="loading" style="min-height: 200px;">
+        <a-spin :spinning="loading" style="min-height: 200px;">
         <!-- 我的评论 -->
         <div v-show="activeTab === 'myComments'" class="comment-section">
           <div v-if="myComments.length === 0" class="empty-state">
@@ -45,8 +45,12 @@
                   <div class="comment-actions">
                     <span class="action-btn" @click="handleClickTitle(item)">查看详情</span>
                     <span class="action-btn delete-btn" @click="deleteComment(item.id)">删除</span>
-                    <span class="action-btn like-btn" @click="likeComment(item.id, 'myComments')">
-                      👍 {{ item.like_count }}
+                    <span 
+                      :class="['action-btn like-btn', { 'liked': item.is_liked }]"
+                      @click="likeComment(item.id, 'myComments')"
+                      :title="item.is_liked ? '点击取消推荐' : '点击推荐'"
+                    >
+                      👍 {{ item.is_liked ? '取消推荐' : '推荐' }} {{ item.like_count }}
                     </span>
                   </div>
                 </div>
@@ -88,8 +92,12 @@
                   <div class="comment-actions">
                     <span class="action-btn" @click="startReply(item)">回复</span>
                     <span class="action-btn" @click="handleClickTitle(item)">查看详情</span>
-                    <span class="action-btn like-btn" @click="likeComment(item.id, 'repliesToMe')">
-                      👍 {{ item.like_count }}
+                    <span 
+                      :class="['action-btn like-btn', { 'liked': item.is_liked }]"
+                      @click="likeComment(item.id, 'repliesToMe')"
+                      :title="item.is_liked ? '点击取消推荐' : '点击推荐'"
+                    >
+                      👍 {{ item.is_liked ? '取消推荐' : '推荐' }} {{ item.like_count }}
                     </span>
                     <span 
                       class="action-btn mark-read-btn" 
@@ -118,10 +126,10 @@
                   </div>
                 </div>
               </div>
+              </div>
             </div>
           </div>
-        </div>
-      </a-spin>
+        </a-spin>
     </div>
   </div>
 </template>
@@ -170,7 +178,16 @@ export default {
       this.loading = true
       const userId = this.$store.state.user.userId
       listMyCommentsApi({userId: userId, order: 'recent'}).then(res => {
-        this.myComments = res.data
+        // 确保 is_liked 字段存在，默认为 false
+        this.myComments = res.data.map(item => {
+          // 如果 is_liked 不存在或不是 true，则设为 false
+          const isLiked = Boolean(item.is_liked === true || item.is_liked === 'true' || item.is_liked === 1)
+          return {
+            ...item,
+            is_liked: isLiked
+          }
+        })
+        console.log('我的评论数据:', this.myComments.map(c => ({id: c.id, is_liked: c.is_liked, type: typeof c.is_liked})))
         this.loading = false
       }).catch(err => {
         this.$message.error(err.msg || '网络异常')
@@ -182,7 +199,16 @@ export default {
       if (!userId) return
       
       listRepliesToMeApi({userId: userId}).then(res => {
-        this.repliesToMe = res.data
+        // 确保 is_liked 字段存在，默认为 false
+        this.repliesToMe = res.data.map(item => {
+          // 如果 is_liked 不存在或不是 true，则设为 false
+          const isLiked = Boolean(item.is_liked === true || item.is_liked === 'true' || item.is_liked === 1)
+          return {
+            ...item,
+            is_liked: isLiked
+          }
+        })
+        console.log('回复我的数据:', this.repliesToMe.map(c => ({id: c.id, is_liked: c.is_liked, type: typeof c.is_liked})))
       }).catch(err => {
         console.log(err)
       })
@@ -275,28 +301,48 @@ export default {
       })
     },
     likeComment (commentId, tabType) {
-      // 点赞（推荐）评论
-      likeApi({commentId: commentId}).then(res => {
+      // 确保 userId 存在，从 store 获取
+      const userId = this.currentUserId || this.$store.state.user.userId
+      
+      if (!userId) {
+        this.$message.warn('请先登录！')
+        return
+      }
+      
+      // 查找评论项
+      let item = null
+      if (tabType === 'myComments') {
+        item = this.myComments.find(c => c.id === commentId)
+      } else if (tabType === 'repliesToMe') {
+        item = this.repliesToMe.find(r => r.id === commentId)
+      }
+      
+      if (!item) {
+        this.$message.error('评论不存在')
+        return
+      }
+      
+      // 判断当前状态
+      const isLiked = item.is_liked
+      
+      // 切换推荐状态
+      likeApi({commentId: commentId, userId: userId}).then(res => {
         if (res.code === 0) {
-          // 更新本地数据
-          if (tabType === 'myComments') {
-            const item = this.myComments.find(c => c.id === commentId)
-            if (item) {
-              item.like_count += 1
-            }
-          } else if (tabType === 'repliesToMe') {
-            const item = this.repliesToMe.find(r => r.id === commentId)
-            if (item) {
-              item.like_count += 1
-            }
+          // 更新本地状态
+          item.is_liked = res.data && res.data.is_liked !== undefined ? res.data.is_liked : !isLiked
+          if (item.is_liked) {
+            item.like_count = (item.like_count || 0) + 1
+          } else {
+            item.like_count = Math.max(0, (item.like_count || 0) - 1)
           }
-          this.$message.success('推荐成功')
+          
+          this.$message.success(isLiked ? '已取消推荐' : '推荐成功')
         } else {
-          this.$message.error(res.msg || '推荐失败')
+          this.$message.error(res.msg || '操作失败')
         }
       }).catch(err => {
-        console.log(err)
-        this.$message.error('推荐失败，请重试')
+        console.log('操作失败:', err)
+        this.$message.error('操作失败，请重试')
       })
     }
   }
@@ -402,7 +448,7 @@ export default {
     color: #999;
     font-size: 14px;
   }
-  
+
   .comment-list {
     .comment-item {
       padding: 20px;
@@ -427,30 +473,30 @@ export default {
       
       .comment-header {
         display: flex;
-        
-        .avatar {
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
           margin-right: 12px;
           flex-shrink: 0;
-        }
-        
+    }
+
         .comment-info {
-          flex: 1;
+      flex: 1;
           min-width: 0;
-          
+
           .comment-meta {
             display: flex;
-            align-items: center;
+      align-items: center;
             gap: 12px;
             margin-bottom: 8px;
             flex-wrap: wrap;
-            
+
             .book-title {
               color: #4684e2;
-              font-weight: 600;
-              font-size: 14px;
+      font-weight: 600;
+      font-size: 14px;
               cursor: pointer;
               
               &:hover {
@@ -461,9 +507,9 @@ export default {
             .reply-label {
               color: #666;
               font-size: 13px;
-            }
-            
-            .time {
+    }
+
+    .time {
               color: #999;
               font-size: 12px;
             }
@@ -495,7 +541,7 @@ export default {
             .reply-to-content {
               .reply-to-label {
                 color: #999;
-                font-size: 12px;
+      font-size: 12px;
                 margin-right: 6px;
               }
               
@@ -547,10 +593,23 @@ export default {
             .like-btn {
               color: #4684e2;
               cursor: pointer;
+              user-select: none;
               
-              &:hover {
+              &:hover:not(.disabled) {
                 color: #2d5aa0;
                 text-decoration: underline;
+              }
+              
+              &.liked,
+              &.disabled {
+                color: #999;
+                cursor: not-allowed;
+                opacity: 0.6;
+                
+                &:hover {
+                  color: #999;
+                  text-decoration: none;
+                }
               }
             }
           }
@@ -588,7 +647,7 @@ export default {
             .send-btn, .cancel-btn {
               padding: 6px 16px;
               border-radius: 4px;
-              font-size: 14px;
+      font-size: 14px;
               cursor: pointer;
               border: none;
             }
