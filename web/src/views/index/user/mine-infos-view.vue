@@ -1,7 +1,7 @@
 <template>
   <div class="mine-infos-view">
     <div class="info-box flex-view">
-      <div class="avatar-wrapper">
+      <div class="avatar-wrapper" @click="goToUserProfile">
         <img :src="userAvatar" class="avatar-img">
       </div>
       <div class="name-box">
@@ -160,6 +160,13 @@ export default {
     clickMenu (name) {
       this.$router.push({name: name})
     },
+    goToUserProfile () {
+      // 跳转到个人主页
+      const userId = this.$store.state.user.userId
+      if (userId) {
+        this.$router.push({name: 'userProfile', query: {id: userId}})
+      }
+    },
     getCollectBookList () {
       let username = this.$store.state.user.username
       getCollectBookListApi({username: username}).then(res => {
@@ -210,6 +217,13 @@ export default {
     background: conic-gradient(from 180deg, #38bdf8, #f97316, #ec4899, #38bdf8);
     box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
     margin-right: 16px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    
+    &:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.75);
+    }
   }
 
   .avatar-img {
