@@ -70,9 +70,17 @@ def create(request):
     serializer = CommentSerializer(data=data)
     if serializer.is_valid():
         comment = serializer.save()
-        # 如果是回复，默认标记为未读
+        # 如果是回复，检查是否是用户自己回复自己
         if parent_comment_id:
-            comment.is_read = False
+            # 获取父评论的用户ID和当前评论的用户ID
+            parent_user_id = comment.parent_comment.user.id if comment.parent_comment and comment.parent_comment.user else None
+            current_user_id = comment.user.id if comment.user else None
+            
+            # 只有其他用户回复时才标记为未读，自己回复自己时标记为已读
+            if parent_user_id and current_user_id and str(parent_user_id) != str(current_user_id):
+                comment.is_read = False  # 其他用户回复，标记为未读
+            else:
+                comment.is_read = True  # 自己回复自己，标记为已读（不会出现在通知中）
             comment.save()
         return APIResponse(code=0, msg='创建成功', data=serializer.data)
     else:
@@ -151,16 +159,19 @@ def like(request):
 
 @api_view(['GET'])
 def list_replies_to_me(request):
-    """获取回复我的评论"""
+    """获取回复我的评论（排除自己回复自己的情况）"""
     if request.method == 'GET':
         userId = request.GET.get("userId", None)
         
         if not userId:
             return APIResponse(code=1, msg='userId不能为空')
         
-        # 获取所有回复我的评论（parent_comment的用户是我）
+        # 获取所有回复我的评论（parent_comment的用户是我，但回复的用户不是我）
+        # 排除用户自己回复自己的情况
         replies = Comment.objects.select_related("book", "user", "parent_comment__user", "parent_comment__book").filter(
             parent_comment__user_id=userId
+        ).exclude(
+            user_id=userId  # 排除自己回复自己的情况
         ).order_by('-comment_time')
         
         serializer = CommentSerializer(replies, many=True, context={'userId': userId})

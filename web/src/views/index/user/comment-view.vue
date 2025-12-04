@@ -35,7 +35,7 @@
           <div v-else class="comment-list">
             <div class="comment-item" v-for="item in myComments" :key="item.id">
               <div class="comment-header">
-                <img :src="getAvatarUrl(item.user_avatar)" class="avatar">
+                <img :src="getAvatarUrl(item.user_avatar)" class="avatar" @click="handleUserProfile(item.user_id)">
                 <div class="comment-info">
                   <div class="comment-meta">
                     <span class="book-title" @click="handleClickTitle(item)">《{{ item.title }}》</span>
@@ -72,7 +72,7 @@
               :key="item.id"
             >
               <div class="comment-header">
-                <img :src="getAvatarUrl(item.user_avatar)" class="avatar">
+                <img :src="getAvatarUrl(item.user_avatar)" class="avatar" @click="handleUserProfile(item.user_id)">
                 <div class="comment-info">
                   <div class="comment-meta">
                     <span class="reply-label" v-if="item.parent_username">
@@ -173,6 +173,12 @@ export default {
     handleClickTitle (record) {
       let text = this.$router.resolve({name: 'detail', query: {id: record.book}})
       window.open(text.href, '_blank')
+    },
+    handleUserProfile (userId) {
+      if (userId) {
+        const text = this.$router.resolve({name: 'userProfile', query: {id: userId}})
+        window.open(text.href, '_blank')
+      }
     },
     getCommentList () {
       this.loading = true
@@ -474,13 +480,19 @@ export default {
       .comment-header {
         display: flex;
 
-    .avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
+        .avatar {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
           margin-right: 12px;
           flex-shrink: 0;
-    }
+          cursor: pointer;
+          transition: opacity 0.3s;
+          
+          &:hover {
+            opacity: 0.8;
+          }
+        }
 
         .comment-info {
       flex: 1;

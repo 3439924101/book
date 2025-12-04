@@ -181,7 +181,7 @@
                 <button class="send-btn" @click="sendComment()">发送</button>
               </div>
               <div class="tab-view flex-view">
-                <div class="count-text">共有{{ commentData.length }}条评论</div>
+                <div class="count-text">共有{{ totalCommentCount }}条评论</div>
                 <div class="tab-box flex-view" v-if="commentData.length > 0">
                   <span :class="sortIndex === 0? 'tab-select': ''" @click="sortCommentList('recent')">最新</span>
                   <div class="line"></div>
@@ -349,6 +349,20 @@ export default {
         return '回复这条评论...'
       }
       return '回复这条评论...'
+    },
+    totalCommentCount () {
+      // 统计所有评论数量（包括第一层评论和所有回复）
+      if (!this.commentData || this.commentData.length === 0) {
+        return 0
+      }
+      let count = 0
+      this.commentData.forEach(comment => {
+        count += 1  // 第一层评论
+        if (comment.replies && comment.replies.length > 0) {
+          count += this.getTotalRepliesCount(comment)  // 所有回复
+        }
+      })
+      return count
     }
   },
   methods: {
