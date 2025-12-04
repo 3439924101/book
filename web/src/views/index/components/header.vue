@@ -34,6 +34,11 @@
 <!--          <img src="@/assets/cart-icon.svg">-->
 <!--          <span>3</span>-->
 <!--        </div>-->
+        <!-- 邮箱图标 - 跳转到消息通知 -->
+        <div class="right-icon email-icon" @click="goToMessageNotifications">
+          <img src="@/assets/images/mail-icon.svg" class="email-icon-img">
+          <span class="email-point" v-if="unreadReplyCount > 0"></span>
+        </div>
       </template>
       <template v-else>
         <button class="login btn hidden-sm" @click="goLogin()">登录</button>
@@ -84,6 +89,7 @@
 <script>
 import {listApi} from '@/api/index/notice'
 import {infoApi} from '@/api/index/user'
+import {listRepliesToMeApi} from '@/api/index/comment'
 
 export default {
   name: 'Header',
@@ -92,12 +98,24 @@ export default {
       loading: false,
       msgVisible: false,
       msgData: [],
-      userAvatar: require('@/assets/images/avatar.jpg')
+      userAvatar: require('@/assets/images/avatar.jpg'),
+      unreadReplyCount: 0
     }
   },
   mounted () {
     this.getMessageList()
     this.getUserAvatar()
+    this.getUnreadReplyCount()
+    // 定期刷新未读数量（每30秒）
+    this.unreadTimer = setInterval(() => {
+      this.getUnreadReplyCount()
+    }, 30000)
+  },
+  beforeDestroy () {
+    // 清除定时器
+    if (this.unreadTimer) {
+      clearInterval(this.unreadTimer)
+    }
   },
   methods: {
     getUserAvatar () {
@@ -143,6 +161,26 @@ export default {
     },
     onClose () {
       this.msgVisible = false;
+    },
+    goToMessageNotifications () {
+      // 跳转到消息通知页面
+      this.$router.push({name: 'commentView'})
+    },
+    getUnreadReplyCount () {
+      const userId = this.$store.state.user.userId
+      if (!userId) {
+        this.unreadReplyCount = 0
+        return
+      }
+      
+      listRepliesToMeApi({userId: userId}).then(res => {
+        if (res.data && Array.isArray(res.data)) {
+          // 统计未读回复数量
+          this.unreadReplyCount = res.data.filter(item => !item.is_read).length
+        }
+      }).catch(err => {
+        console.log('获取未读回复数量失败:', err)
+      })
     }
   }
 }
@@ -310,6 +348,27 @@ export default {
     height: 26px;
     /* 反转+提亮，让铃铛在深色背景上更清晰 */
     filter: invert(1) brightness(1.8) contrast(1.4) drop-shadow(0 0 6px rgba(15, 23, 42, 0.8));
+  }
+
+  .email-icon {
+    .email-icon-img {
+      width: 24px;
+      height: 24px;
+      /* 反转+提亮，让邮箱图标在深色背景上更清晰 */
+      filter: invert(1) brightness(1.8) contrast(1.4) drop-shadow(0 0 6px rgba(15, 23, 42, 0.8));
+    }
+
+    .email-point {
+      position: absolute;
+      right: -4px;
+      top: 0;
+      min-width: 8px;
+      width: 8px;
+      height: 8px;
+      background: #ff4d4f;
+      border-radius: 50%;
+      border: 2px solid #1f2933;
+    }
   }
 
   .self-img {
