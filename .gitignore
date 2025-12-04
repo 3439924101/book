@@ -49,6 +49,10 @@ env/
 /web/dist
 /web/node_modules
 
+# SSL Certificates (should be generated locally)
+/bookproject/ssl/
+/web/ssl/
+
 # Environment variables
 .env
 .env.local
