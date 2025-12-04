@@ -53,6 +53,10 @@ env/
 /bookproject/ssl/
 /web/ssl/
 
+# mkcert executable (should be downloaded locally)
+/bookproject/mkcert.exe
+/bookproject/mkcert
+
 # Environment variables
 .env
 .env.local
