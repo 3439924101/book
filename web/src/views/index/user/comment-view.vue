@@ -1,7 +1,7 @@
 <template>
   <div class="content-list">
     <div class="list-title">
-      <span>我的评论</span>
+      <span>消息通知</span>
       <div class="title-badge" v-if="unreadCount > 0">
         <span class="badge-text">{{ unreadCount }}</span>
       </div>

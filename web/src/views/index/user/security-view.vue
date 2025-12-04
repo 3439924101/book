@@ -13,9 +13,9 @@
             </div>
           </div>
           <div class="item flex-view">
-            <div class="label">我的邮箱</div>
+            <div class="label">我的用户名</div>
             <div class="right-box">
-              <input class="input-dom" placeholder="请输入邮箱">
+              <input class="input-dom" placeholder="请输入用户名">
               <a-button type="link" @click="handleBindMobile()">更换</a-button>
             </div>
           </div>

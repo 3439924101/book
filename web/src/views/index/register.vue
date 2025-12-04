@@ -11,7 +11,7 @@
         <div class="common-input">
           <img src="@/assets/images/mail-icon.svg" class="left-icon">
           <div class="input-view">
-            <input placeholder="请输入邮箱" v-model="loginForm.username" type="text" class="input">
+            <input placeholder="请输入用户名" v-model="loginForm.username" type="text" class="input">
             <p class="err-view">
             </p>
           </div>

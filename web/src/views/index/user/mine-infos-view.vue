@@ -45,7 +45,7 @@
 <!--        </div>-->
         <div class="mine-item flex-view" @click="clickMenu('commentView')">
           <img src="@/assets/images/order-book-icon.svg">
-          <span>我的评论</span>
+          <span>消息通知</span>
         </div>
 <!--        <div class="mine-item flex-view" @click="clickMenu('addressView')">-->
 <!--          <img src="@/assets/images/order-address-icon.svg">-->

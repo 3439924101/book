@@ -8,7 +8,7 @@
             <img :src="getAvatarUrl(userData.user.avatar)" class="avatar-img">
           </div>
           <div class="user-details">
-            <h2 class="username">{{ userData.user.nickname || userData.user.username }}</h2>
+            <h2 class="username">{{ userData.user.username || '未填写' }}</h2>
             <div class="user-meta">
               <div class="meta-item">
                 <span class="label">邮箱：</span>

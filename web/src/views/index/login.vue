@@ -4,7 +4,7 @@
       <img src="@/assets/images/front-logo.png" alt="logo" class="logo-icon">
       <div class="login-tab">
         <div class="tab-selected">
-          <span>邮箱登录</span>
+          <span>用户名登录</span>
           <span class="tabline tabline-width"></span>
         </div>
       </div>
@@ -12,7 +12,7 @@
         <div class="common-input">
           <img src="@/assets/images/mail-icon.svg" class="left-icon">
           <div class="input-view">
-            <input placeholder="请输入注册邮箱" v-model="loginForm.username" type="text" class="input">
+            <input placeholder="请输入用户名" v-model="loginForm.username" type="text" class="input">
             <p class="err-view">
             </p>
           </div>
