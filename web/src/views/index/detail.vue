@@ -419,6 +419,8 @@ export default {
             this.detailData.is_collected = res.data.is_collected
           }
           this.$message.success(res.msg || '操作成功')
+          // 通知左侧边栏更新心愿单数量
+          this.$root.$emit('update-wish-count')
         }).catch(err => {
           if (err.response && err.response.data && err.response.data.msg) {
             this.$message.error(err.response.data.msg)
@@ -446,6 +448,8 @@ export default {
             this.detailData.is_in_wishlist = res.data.is_in_wishlist
           }
           this.$message.success(res.msg || '操作成功')
+          // 通知左侧边栏更新收藏数量
+          this.$root.$emit('update-collect-count')
         }).catch(err => {
           if (err.response && err.response.data && err.response.data.msg) {
             this.$message.error(err.response.data.msg)

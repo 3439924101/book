@@ -125,6 +125,8 @@ export default {
           this.form.avatar = undefined
         }
         this.$message.success('保存成功')
+        // 通知左侧边栏和头部更新头像
+        this.$root.$emit('update-user-avatar')
       }).catch(err => {
         console.log(err)
       })

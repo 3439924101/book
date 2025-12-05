@@ -115,6 +115,8 @@ export default {
     }, 30000)
     // 监听站内通知页面标记已读的事件
     this.$root.$on('update-notice-count', this.getUnreadNoticeCount)
+    // 监听头像更新事件
+    this.$root.$on('update-user-avatar', this.getUserAvatar)
   },
   beforeDestroy () {
     // 清除定时器
@@ -123,6 +125,7 @@ export default {
     }
     // 移除事件监听
     this.$root.$off('update-notice-count', this.getUnreadNoticeCount)
+    this.$root.$off('update-user-avatar', this.getUserAvatar)
   },
   methods: {
     getUserAvatar () {

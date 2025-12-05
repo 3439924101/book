@@ -142,6 +142,8 @@ export default {
           this.updateSelectedBooks()
         }
         this.getWishBookList()
+        // 通知左侧边栏更新心愿单数量
+        this.$root.$emit('update-wish-count')
       }).catch(err => {
         console.log(err)
       })
@@ -176,6 +178,8 @@ export default {
             // 刷新心愿单和用户积分
             that.getWishBookList()
             that.getUserInfo()
+            // 通知左侧边栏更新心愿单数量
+            that.$root.$emit('update-wish-count')
             that.isPaying = false
           }).catch(err => {
             that.$message.error(err.msg || '批量付费失败')

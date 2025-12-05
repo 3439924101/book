@@ -103,6 +103,18 @@ export default {
     this.getCollectBookList()
     this.getWishBookList()
     this.getUserAvatar()
+    // 监听头像更新事件
+    this.$root.$on('update-user-avatar', this.getUserAvatar)
+    // 监听收藏数量更新事件
+    this.$root.$on('update-collect-count', this.getCollectBookList)
+    // 监听心愿单数量更新事件
+    this.$root.$on('update-wish-count', this.getWishBookList)
+  },
+  beforeDestroy () {
+    // 移除事件监听
+    this.$root.$off('update-user-avatar', this.getUserAvatar)
+    this.$root.$off('update-collect-count', this.getCollectBookList)
+    this.$root.$off('update-wish-count', this.getWishBookList)
   },
   methods: {
     getUserAvatar () {

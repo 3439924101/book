@@ -46,6 +46,8 @@ export default {
       removeCollectUserApi({username: username, bookId: record.id}).then(res => {
         this.$message.success('移除成功')
         this.getCollectBookList()
+        // 通知左侧边栏更新收藏数量
+        this.$root.$emit('update-collect-count')
       }).catch(err => {
         console.log(err)
       })
