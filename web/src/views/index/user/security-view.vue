@@ -26,19 +26,19 @@
             <div class="item flex-view">
               <div class="label">当前密码</div>
               <div class="right-box">
-                <a-input-password placeholder="输入当前密码" v-model="password" />
+                <a-input-password placeholder="输入当前密码" v-model="password" autocomplete="current-password" />
               </div>
             </div>
             <div class="item flex-view">
               <div class="label">新密码</div>
               <div class="right-box">
-                <a-input-password placeholder="输入新密码" v-model="newPassword1" />
+                <a-input-password placeholder="输入新密码" v-model="newPassword1" autocomplete="new-password" />
               </div>
             </div>
             <div class="item flex-view">
               <div class="label">确认新密码</div>
               <div class="right-box">
-                <a-input-password placeholder="重复输入密码" v-model="newPassword2" />
+                <a-input-password placeholder="重复输入密码" v-model="newPassword2" autocomplete="new-password" />
               </div>
             </div>
             <div class="item flex-view">
@@ -62,10 +62,16 @@ export default  {
   name: 'SecurityView',
   data () {
     return {
-      password: undefined,
-      newPassword1: undefined,
-      newPassword2: undefined
+      password: '',
+      newPassword1: '',
+      newPassword2: ''
     }
+  },
+  mounted () {
+    // 页面加载时确保密码字段为空
+    this.password = ''
+    this.newPassword1 = ''
+    this.newPassword2 = ''
   },
   methods: {
     handleBindMobile () {
@@ -88,6 +94,10 @@ export default  {
         newPassword2: this.newPassword2
       }).then(res => {
         this.$message.success('修改成功')
+        // 修改成功后清空所有密码输入框
+        this.password = ''
+        this.newPassword1 = ''
+        this.newPassword2 = ''
       }).catch(err => {
         this.$message.error(err.msg)
       })
