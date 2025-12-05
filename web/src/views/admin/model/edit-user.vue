@@ -61,10 +61,6 @@ const RoleData = [
   {
     id: '1',
     title: '普通用户'
-  },
-  {
-    id: '2',
-    title: '演示帐号'
   }
 ]
 export default {
