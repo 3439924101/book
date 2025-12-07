@@ -1,0 +1,71 @@
+@startuml 图书管理系统用例图
+
+' 定义参与者
+left to right direction
+actor 游客 as Guest
+actor 普通用户 as User
+actor 管理员 as Admin
+
+' 游客用例
+Guest --> (浏览图书列表)
+Guest --> (搜索图书)
+Guest --> (查看图书详情)
+Guest --> (查看评论)
+
+' 普通用户 - 基础功能
+User --> (注册账号)
+User --> (登录系统)
+
+' 普通用户继承游客功能
+User ..> (浏览图书列表) : <<include>>
+User ..> (搜索图书) : <<include>>
+User ..> (查看图书详情) : <<include>>
+User ..> (查看评论) : <<include>>
+
+' 普通用户 - 图书交互功能
+User --> (借阅图书)
+User --> (还书)
+User --> (延期还书)
+User --> (发布评论)
+User --> (回复评论)
+User --> (点赞评论)
+User --> (收藏图书)
+User --> (添加心愿单)
+User --> (分享图书)
+User --> (查看个性化推荐)
+
+' 普通用户 - 个人中心功能
+User --> (查看我的借阅)
+User --> (查看我的评论)
+User --> (查看回复我的)
+User --> (查看推荐我的)
+User --> (查看站内通知)
+User --> (编辑个人资料)
+User --> (修改密码)
+User --> (查看个人主页)
+User --> (管理我的收藏)
+User --> (管理心愿单)
+User --> (查看我的积分)
+User --> (充值积分)
+User --> (查看充值记录)
+
+' 管理员功能
+Admin --> (登录后台系统)
+Admin --> (图书管理)
+Admin --> (分类管理)
+Admin --> (标签管理)
+Admin --> (评论管理)
+Admin --> (借阅管理)
+Admin --> (用户管理)
+Admin --> (通知公告管理)
+Admin --> (订单管理)
+Admin --> (统计分析)
+Admin --> (查看登录日志)
+Admin --> (查看操作日志)
+Admin --> (查看异常日志)
+
+@enduml
+
+
+
+

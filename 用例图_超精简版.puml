@@ -1,0 +1,40 @@
+@startuml 图书管理系统用例图
+
+left to right direction
+
+' 定义参与者
+actor 游客 as Guest
+actor 普通用户 as User
+actor 管理员 as Admin
+
+' 游客用例
+Guest --> (浏览查询)
+
+' 普通用户功能
+User --> (注册登录)
+User --> (浏览查询)
+User --> (借阅管理)
+User --> (评论互动)
+User --> (收藏心愿单)
+User --> (个人中心)
+User --> (积分管理)
+
+' 管理员功能
+Admin --> (登录后台)
+Admin --> (图书管理)
+Admin --> (分类标签管理)
+Admin --> (用户管理)
+Admin --> (借阅管理)
+Admin --> (评论管理)
+Admin --> (运营管理)
+Admin --> (统计分析)
+Admin --> (日志管理)
+
+' 普通用户继承游客功能
+User ..> (浏览查询) : <<include>>
+
+@enduml
+
+
+
+

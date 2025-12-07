@@ -1,0 +1,130 @@
+@startuml 图书借阅时序图
+
+actor 用户 as User
+participant "前端" as Frontend
+participant "后端API" as Backend
+database "数据库" as DB
+
+User -> Frontend: 选择要借阅的图书
+activate Frontend
+User -> Frontend: 点击"借阅"按钮
+
+Frontend -> Frontend: 检查用户登录状态
+
+alt 用户未登录
+    Frontend -> User: 提示"请先登录"
+    deactivate Frontend
+else 用户已登录
+    Frontend -> Backend: POST /api/borrow/create\n(book_id, user_id, token)
+    activate Backend
+    
+    Backend -> Backend: 验证Token有效性
+    
+    alt Token无效
+        Backend -> Frontend: 返回"未授权"
+        Frontend -> User: 显示错误提示
+        deactivate Backend
+        deactivate Frontend
+    else Token有效
+        Backend -> DB: 查询用户信息
+        activate DB
+        DB -> Backend: 返回用户数据
+        deactivate DB
+        
+        Backend -> Backend: 检查用户状态\n(是否封禁/逾期)
+        
+        alt 账号被封禁
+            Backend -> Frontend: 返回错误: 账号已被封禁
+            Frontend -> User: 显示错误提示
+            deactivate Backend
+            deactivate Frontend
+        else 账号状态正常
+            Backend -> DB: 检查是否有逾期未还记录
+            activate DB
+            DB -> Backend: 返回检查结果
+            deactivate DB
+            
+            alt 存在逾期记录
+                Backend -> DB: 自动标记用户为逾期状态
+                activate DB
+                DB -> Backend: 操作成功
+                deactivate DB
+                Backend -> Frontend: 返回错误: 账号存在逾期记录\n已被限制借书
+                Frontend -> User: 显示错误提示
+                deactivate Backend
+                deactivate Frontend
+            else 无逾期记录
+                Backend -> DB: 查询图书信息
+                activate DB
+                DB -> Backend: 返回图书数据
+                deactivate DB
+                
+                Backend -> Backend: 检查库存是否充足
+                
+                alt 库存不足
+                    Backend -> Frontend: 返回错误: 库存不足
+                    Frontend -> User: 显示错误提示
+                    deactivate Backend
+                    deactivate Frontend
+                else 库存充足
+                    Backend -> DB: 检查是否已借过该书
+                    activate DB
+                    DB -> Backend: 返回检查结果
+                    deactivate DB
+                    
+                    alt 已借过该书
+                        Backend -> Frontend: 返回错误: 您已经借过该书了
+                        Frontend -> User: 显示错误提示
+                        deactivate Backend
+                        deactivate Frontend
+                    else 未借过该书
+                        Backend -> Backend: 计算所需积分\n(图书价格 × 10)
+                        Backend -> Backend: 检查用户积分
+                        
+                        alt 积分不足
+                            Backend -> Frontend: 返回错误: 积分不足\n(所需积分、当前积分)
+                            Frontend -> User: 显示积分不足提示\n询问是否前往充值页面
+                            
+                            alt 用户选择充值
+                                Frontend -> User: 跳转到充值页面
+                                deactivate Backend
+                                deactivate Frontend
+                            else 用户取消
+                                deactivate Backend
+                                deactivate Frontend
+                            end
+                        else 积分充足
+                            Backend -> DB: 创建借阅记录\n(status='1', 借期60天)
+                            activate DB
+                            DB -> Backend: 返回借阅记录ID
+                            deactivate DB
+                            
+                            Backend -> DB: 图书库存减1
+                            activate DB
+                            DB -> Backend: 操作成功
+                            deactivate DB
+                            
+                            Backend -> DB: 扣除用户积分\n(用户积分 - 所需积分)
+                            activate DB
+                            DB -> Backend: 操作成功
+                            deactivate DB
+                            
+                            Backend -> Frontend: 返回借阅成功响应\n(借阅记录、扣除积分)
+                            deactivate Backend
+                            
+                            Frontend -> Frontend: 刷新页面数据\n(更新库存、积分显示)
+                            Frontend -> User: 显示"借阅成功"
+                            deactivate Frontend
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+@enduml
+
+
+
+

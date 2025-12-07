@@ -1,0 +1,152 @@
+@startuml 图书管理系统用例图
+
+!define RECTANGLE class
+
+' 定义参与者
+actor 游客 as Guest
+actor 普通用户 as User
+actor 管理员 as Admin
+
+' 游客用例（只读功能）
+rectangle "浏览查询功能" {
+  (浏览图书列表) as UC1
+  (搜索图书) as UC2
+  (查看图书详情) as UC3
+  (查看评论) as UC4
+}
+
+' 普通用户 - 基础功能
+rectangle "用户基础功能" {
+  (注册账号) as UC5
+  (登录系统) as UC6
+}
+
+' 普通用户 - 图书交互功能
+rectangle "图书交互功能" {
+  (借阅图书) as UC7
+  (还书) as UC8
+  (延期还书) as UC9
+  (发布评论) as UC10
+  (回复评论) as UC11
+  (点赞评论) as UC12
+  (收藏图书) as UC13
+  (添加心愿单) as UC14
+  (分享图书) as UC15
+  (查看个性化推荐) as UC16
+}
+
+' 普通用户 - 个人中心功能
+rectangle "个人中心功能" {
+  (查看我的借阅) as UC17
+  (查看我的评论) as UC18
+  (查看回复我的) as UC19
+  (查看推荐我的) as UC20
+  (查看站内通知) as UC21
+  (编辑个人资料) as UC22
+  (修改密码) as UC23
+  (查看个人主页) as UC24
+  (管理我的收藏) as UC25
+  (管理心愿单) as UC26
+  (查看我的积分) as UC27
+  (充值积分) as UC28
+  (查看充值记录) as UC29
+}
+
+' 管理员 - 基础功能
+rectangle "管理员基础功能" {
+  (登录后台系统) as UC30
+}
+
+' 管理员 - 数据管理
+rectangle "数据管理功能" {
+  (图书管理) as UC31
+  (分类管理) as UC32
+  (标签管理) as UC33
+  (评论管理) as UC34
+  (借阅管理) as UC35
+  (用户管理) as UC36
+}
+
+' 管理员 - 运营管理
+rectangle "运营管理功能" {
+  (通知公告管理) as UC37
+  (订单管理) as UC38
+}
+
+' 管理员 - 系统管理
+rectangle "系统管理功能" {
+  (统计分析) as UC39
+  (查看登录日志) as UC40
+  (查看操作日志) as UC41
+  (查看异常日志) as UC42
+}
+
+' 游客关联关系
+Guest --> UC1
+Guest --> UC2
+Guest --> UC3
+Guest --> UC4
+
+' 普通用户关联关系
+User --> UC5
+User --> UC6
+' 普通用户继承游客功能
+User ..> UC1 : <<include>>
+User ..> UC2 : <<include>>
+User ..> UC3 : <<include>>
+User ..> UC4 : <<include>>
+' 普通用户交互功能
+User --> UC7
+User --> UC8
+User --> UC9
+User --> UC10
+User --> UC11
+User --> UC12
+User --> UC13
+User --> UC14
+User --> UC15
+User --> UC16
+' 普通用户个人中心功能
+User --> UC17
+User --> UC18
+User --> UC19
+User --> UC20
+User --> UC21
+User --> UC22
+User --> UC23
+User --> UC24
+User --> UC25
+User --> UC26
+User --> UC27
+User --> UC28
+User --> UC29
+
+' 管理员关联关系
+Admin --> UC30
+Admin --> UC31
+Admin --> UC32
+Admin --> UC33
+Admin --> UC34
+Admin --> UC35
+Admin --> UC36
+Admin --> UC37
+Admin --> UC38
+Admin --> UC39
+Admin --> UC40
+Admin --> UC41
+Admin --> UC42
+
+' 用例之间的包含关系
+UC10 ..> UC3 : <<include>>
+UC11 ..> UC3 : <<include>>
+UC12 ..> UC10 : <<include>>
+UC13 ..> UC3 : <<include>>
+UC14 ..> UC3 : <<include>>
+UC15 ..> UC3 : <<include>>
+UC7 ..> UC3 : <<include>>
+
+@enduml
+
+
+
+

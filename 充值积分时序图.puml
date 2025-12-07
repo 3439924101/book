@@ -1,0 +1,89 @@
+@startuml 充值积分时序图
+
+actor 用户 as User
+participant "前端" as Frontend
+participant "后端API" as Backend
+database "数据库" as DB
+
+User -> Frontend: 选择/输入充值金额\n(0.01-10000元)
+activate Frontend
+
+Frontend -> Frontend: 验证金额格式
+Frontend -> User: 显示充值确认对话框\n(金额、获得积分)
+
+User -> Frontend: 确认充值
+Frontend -> Backend: POST /api/recharge/create\n(amount, token)
+activate Backend
+
+Backend -> Backend: 验证Token有效性
+Backend -> Backend: 验证金额范围\n(0.01-10000元)
+
+alt 金额无效
+    Backend -> Frontend: 返回错误信息
+    Frontend -> User: 显示错误提示
+    deactivate Backend
+    deactivate Frontend
+else 金额有效
+    Backend -> Backend: 生成订单号\n(R+时间戳+UUID)
+    Backend -> Backend: 计算获得积分\n(1元=10积分)
+    Backend -> DB: 创建充值订单\n(状态:待支付)
+    activate DB
+    DB -> Backend: 返回订单信息
+    deactivate DB
+    
+    Backend -> Backend: 记录操作日志
+    Backend -> Frontend: 返回订单创建成功\n(order_no, amount, points)
+    deactivate Backend
+    
+    Frontend -> User: 显示订单信息
+    Frontend -> Backend: POST /api/recharge/pay\n(order_id, token)
+    activate Backend
+    
+    Backend -> DB: 查询订单信息
+    activate DB
+    DB -> Backend: 返回订单数据
+    deactivate DB
+    
+    Backend -> Backend: 模拟支付处理\n(延迟1秒)
+    
+    alt 支付失败
+        Backend -> DB: 更新订单状态为"支付失败"
+        activate DB
+        DB -> Backend: 操作成功
+        deactivate DB
+        Backend -> Backend: 记录操作日志
+        Backend -> Frontend: 返回支付失败
+        deactivate Backend
+        Frontend -> User: 显示支付失败提示
+        deactivate Frontend
+    else 支付成功
+        Backend -> DB: 更新订单状态为"已支付"\n记录支付时间
+        activate DB
+        DB -> Backend: 操作成功
+        deactivate DB
+        
+        Backend -> DB: 查询用户信息
+        activate DB
+        DB -> Backend: 返回用户数据
+        deactivate DB
+        
+        Backend -> DB: 更新用户积分\n(原积分 + 获得积分)
+        activate DB
+        DB -> Backend: 操作成功
+        deactivate DB
+        
+        Backend -> Backend: 记录操作日志\n(支付成功、获得积分)
+        Backend -> Frontend: 返回支付成功\n(新积分余额)
+        deactivate Backend
+        
+        Frontend -> Frontend: 更新积分余额显示
+        Frontend -> User: 显示支付成功
+        deactivate Frontend
+    end
+end
+
+@enduml
+
+
+
+

@@ -1,0 +1,70 @@
+@startuml 图书借阅时序图
+
+actor 用户 as User
+participant "前端" as Frontend
+participant "后端API" as Backend
+database "数据库" as DB
+
+User -> Frontend: 选择图书，点击借阅
+activate Frontend
+
+alt 用户未登录
+    Frontend -> User: 提示"请先登录"
+    deactivate Frontend
+else 用户已登录
+    Frontend -> Backend: 借阅请求\n(book_id, user_id, token)
+    activate Backend
+    
+    Backend -> DB: 查询用户信息
+    activate DB
+    DB -> Backend: 返回用户数据
+    deactivate DB
+    
+    Backend -> Backend: 检查用户状态\n(封禁/逾期)
+    
+    alt 账号异常
+        Backend -> Frontend: 返回错误\n(封禁/逾期)
+        Frontend -> User: 显示错误提示
+        deactivate Backend
+        deactivate Frontend
+    else 账号正常
+        Backend -> DB: 查询图书信息
+        activate DB
+        DB -> Backend: 返回图书数据
+        deactivate DB
+        
+        Backend -> Backend: 检查库存、是否已借阅
+        
+        alt 库存不足或已借过
+            Backend -> Frontend: 返回错误\n(库存不足/已借过)
+            Frontend -> User: 显示错误提示
+            deactivate Backend
+            deactivate Frontend
+        else 验证通过
+            Backend -> Backend: 计算所需积分\n检查用户积分
+            
+            alt 积分不足
+                Backend -> Frontend: 返回积分不足
+                Frontend -> User: 提示积分不足\n询问是否充值
+                deactivate Backend
+                deactivate Frontend
+            else 积分充足
+                Backend -> DB: 创建借阅记录\n库存减1\n扣除用户积分
+                activate DB
+                DB -> Backend: 操作成功
+                deactivate DB
+                
+                Backend -> Frontend: 返回借阅成功
+                Frontend -> User: 显示"借阅成功"
+                deactivate Backend
+                deactivate Frontend
+            end
+        end
+    end
+end
+
+@enduml
+
+
+
+

@@ -1,0 +1,57 @@
+@startuml 充值积分时序图
+
+actor 用户 as User
+participant "前端" as Frontend
+participant "后端API" as Backend
+database "数据库" as DB
+
+User -> Frontend: 选择充值金额
+activate Frontend
+Frontend -> User: 显示确认对话框
+
+User -> Frontend: 确认充值
+Frontend -> Backend: 创建订单请求\n(amount, token)
+activate Backend
+
+Backend -> Backend: 验证金额、生成订单号\n计算积分(1元=10积分)
+
+alt 金额无效
+    Backend -> Frontend: 返回错误
+    Frontend -> User: 显示错误提示
+    deactivate Backend
+    deactivate Frontend
+else 金额有效
+    Backend -> DB: 创建充值订单\n(状态:待支付)
+    activate DB
+    DB -> Backend: 返回订单信息
+    deactivate DB
+    Backend -> Frontend: 返回订单创建成功
+    deactivate Backend
+    
+    Frontend -> Backend: 发起支付请求
+    activate Backend
+    Backend -> Backend: 模拟支付处理
+    
+    alt 支付失败
+        Backend -> DB: 更新订单状态为"支付失败"
+        Backend -> Frontend: 返回支付失败
+        Frontend -> User: 显示支付失败
+        deactivate Backend
+        deactivate Frontend
+    else 支付成功
+        Backend -> DB: 更新订单状态为"已支付"\n更新用户积分
+        activate DB
+        DB -> Backend: 操作成功
+        deactivate DB
+        Backend -> Frontend: 返回支付成功\n(新积分余额)
+        Frontend -> User: 显示支付成功\n更新积分余额
+        deactivate Backend
+        deactivate Frontend
+    end
+end
+
+@enduml
+
+
+
+

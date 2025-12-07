@@ -134,3 +134,11 @@ copy ssl\key.pem ..\web\ssl\key.pem
 - 直接运行 `run_https.bat` 启动服务器即可
 - 如果证书过期，重新运行 `setup_trusted_cert.bat`
 
+
+
+
+
+
+
+
+
