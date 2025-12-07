@@ -50,8 +50,9 @@ env/
 /web/node_modules
 
 # SSL Certificates (should be generated locally)
-/bookproject/ssl/
-/web/ssl/
+# 已注释：为了保存HTTPS配置到Git仓库，允许提交SSL证书
+# /bookproject/ssl/
+# /web/ssl/
 
 # mkcert executable (should be downloaded locally)
 /bookproject/mkcert.exe
