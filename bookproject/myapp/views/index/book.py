@@ -545,6 +545,12 @@ def detail(request):
         utils.log_error(request, '对象不存在')
         return APIResponse(code=1, msg='对象不存在')
 
+    # 检查图书是否已下架
+    if book.status == '1':
+        error_msg = f'图书已下架：图书ID={pk}，书名={book.title}'
+        utils.log_error(request, error_msg)
+        return APIResponse(code=1, msg='该图书已下架，无法查看')
+
     if request.method == 'GET':
         # 原子性地将pv字段加1（在数据库层面执行，避免并发问题）
         Book.objects.filter(pk=pk).update(pv=F('pv') + 1)

@@ -96,6 +96,12 @@ def create(request):
         utils.log_error(request, '对象不存在')
         return APIResponse(code=1, msg='对象不存在')
 
+    # 检查图书是否已下架
+    if book.status == '1':
+        error_msg = f'尝试借阅已下架的图书：图书ID={book.id}，书名={book.title}，用户ID={user.id}，用户名={user.username}'
+        utils.log_error(request, error_msg)
+        return APIResponse(code=1, msg='该图书已下架，无法借阅')
+
     if book.repertory <= 0:
         return APIResponse(code=1, msg='库存不足')
 
@@ -209,6 +215,13 @@ def batch_create(request):
     total_points_needed = 0
     
     for book in books:
+        # 检查图书是否已下架
+        if book.status == '1':
+            error_msg = f'尝试批量借阅已下架的图书：图书ID={book.id}，书名={book.title}，用户ID={user.id}，用户名={user.username}'
+            utils.log_error(request, error_msg)
+            failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '该图书已下架，无法借阅'})
+            continue
+        
         # 检查库存
         if book.repertory <= 0:
             failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '库存不足'})
@@ -247,8 +260,14 @@ def batch_create(request):
         borrow_points = item['points']
         
         try:
-            # 再次检查库存（防止并发问题）
+            # 再次检查图书状态和库存（防止并发问题）
             book.refresh_from_db()
+            if book.status == '1':
+                error_msg = f'批量借阅时图书已下架：图书ID={book.id}，书名={book.title}，用户ID={user.id}，用户名={user.username}'
+                utils.log_error(request, error_msg)
+                failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '该图书已下架，无法借阅'})
+                continue
+            
             if book.repertory <= 0:
                 failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '库存不足'})
                 continue
