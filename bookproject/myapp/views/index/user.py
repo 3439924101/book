@@ -141,6 +141,13 @@ def update(request):
         del data['password']
     if 'role' in data.keys():
         del data['role']
+    # 处理is_private字段：FormData可能传递字符串'true'/'false'，需要转换为布尔值
+    if 'is_private' in data.keys():
+        is_private_value = data['is_private']
+        if isinstance(is_private_value, str):
+            data['is_private'] = is_private_value.lower() == 'true'
+        elif isinstance(is_private_value, bool):
+            data['is_private'] = is_private_value
     serializer = UserSerializer(user, data=data)
     print(serializer.is_valid())
     if serializer.is_valid():
@@ -214,6 +221,7 @@ def getUserProfile(request):
     """
     获取用户公开信息（包括借阅、收藏、心愿单）
     用于展示其他用户的个人页面
+    如果用户开启了隐私设置，其他用户无法看到借阅、收藏、心愿单
     """
     if request.method == 'GET':
         user_id = request.GET.get('id', -1)
@@ -226,34 +234,59 @@ def getUserProfile(request):
         except User.DoesNotExist:
             return APIResponse(code=1, msg='用户不存在')
         
+        # 检查当前登录用户（通过token）
+        current_user = None
+        token = request.META.get("HTTP_TOKEN", "")
+        if token:
+            try:
+                current_user = User.objects.get(token=token)
+            except User.DoesNotExist:
+                pass
+        
+        # 判断是否是本人查看
+        is_self = current_user and current_user.id == user.id
+        
         # 序列化用户基本信息
         from myapp.serializers import UserPublicProfileSerializer, BorrowSerializer, ListBookSerializer
         user_serializer = UserPublicProfileSerializer(user)
         user_data = user_serializer.data
         
-        # 获取借阅记录（在借和已还）
-        from myapp.models import Borrow
-        borrowing_books = Borrow.objects.filter(user=user, status='1').select_related('book').order_by('-borrow_time')
-        returned_books = Borrow.objects.filter(user=user, status='2').select_related('book').order_by('-return_time')
-        
-        borrowing_serializer = BorrowSerializer(borrowing_books, many=True)
-        returned_serializer = BorrowSerializer(returned_books, many=True)
-        
-        # 获取收藏的图书
-        collected_books = user.collect_books.all()[:100]  # 限制最多100本
-        collected_serializer = ListBookSerializer(collected_books, many=True)
-        
-        # 获取心愿单图书
-        wish_books = user.wish_books.all()[:100]  # 限制最多100本
-        wish_serializer = ListBookSerializer(wish_books, many=True)
-        
-        # 组装返回数据
-        result = {
-            'user': user_data,
-            'borrowing_books': borrowing_serializer.data,  # 在借
-            'returned_books': returned_serializer.data,  # 已还
-            'collected_books': collected_serializer.data,  # 收藏
-            'wish_books': wish_serializer.data  # 心愿单
-        }
+        # 如果用户开启了隐私设置且不是本人，则隐藏借阅、收藏、心愿单数据
+        if user.is_private and not is_self:
+            # 返回空数据，前端会显示"该用户是私密用户"
+            result = {
+                'user': user_data,
+                'borrowing_books': [],  # 在借
+                'returned_books': [],  # 已还
+                'collected_books': [],  # 收藏
+                'wish_books': [],  # 心愿单
+                'is_private': True  # 标记为私密用户
+            }
+        else:
+            # 获取借阅记录（在借和已还）
+            from myapp.models import Borrow
+            borrowing_books = Borrow.objects.filter(user=user, status='1').select_related('book').order_by('-borrow_time')
+            returned_books = Borrow.objects.filter(user=user, status='2').select_related('book').order_by('-return_time')
+            
+            borrowing_serializer = BorrowSerializer(borrowing_books, many=True)
+            returned_serializer = BorrowSerializer(returned_books, many=True)
+            
+            # 获取收藏的图书
+            collected_books = user.collect_books.all()[:100]  # 限制最多100本
+            collected_serializer = ListBookSerializer(collected_books, many=True)
+            
+            # 获取心愿单图书
+            wish_books = user.wish_books.all()[:100]  # 限制最多100本
+            wish_serializer = ListBookSerializer(wish_books, many=True)
+            
+            # 组装返回数据
+            result = {
+                'user': user_data,
+                'borrowing_books': borrowing_serializer.data,  # 在借
+                'returned_books': returned_serializer.data,  # 已还
+                'collected_books': collected_serializer.data,  # 收藏
+                'wish_books': wish_serializer.data,  # 心愿单
+                'is_private': False  # 不是私密用户或本人查看
+            }
         
         return APIResponse(code=0, msg='查询成功', data=result)

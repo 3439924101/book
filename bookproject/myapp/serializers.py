@@ -98,7 +98,7 @@ class UserPublicProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'username', 'nickname', 'avatar', 'mobile', 'email', 'description', 
-                  'gender', 'create_time', 'book_age']
+                  'gender', 'create_time', 'book_age', 'is_private']
 
 
 class CommentSerializer(serializers.ModelSerializer):

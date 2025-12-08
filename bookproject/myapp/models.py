@@ -30,6 +30,7 @@ class User(models.Model):
     score = models.IntegerField(default=0, blank=True, null=True)
     push_email = models.CharField(max_length=40, blank=True, null=True)
     push_switch = models.BooleanField(blank=True, null=True, default=False)
+    is_private = models.BooleanField(blank=True, null=True, default=False, verbose_name='隐私设置')
     admin_token = models.CharField(max_length=100, blank=True, null=True)
     token = models.CharField(max_length=100, blank=True, null=True)
     token_expire_time = models.DateTimeField(blank=True, null=True)  # token过期时间
