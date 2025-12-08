@@ -94,6 +94,7 @@ class Book(models.Model):
     wish_count = models.IntegerField(default=0)
     collect = models.ManyToManyField(User, blank=True, related_name="collect_books")
     collect_count = models.IntegerField(default=0)
+    location = models.CharField(max_length=100, blank=True, null=True, default='四层B区93号', verbose_name='摆放位置')
 
     class Meta:
             db_table = "b_book"

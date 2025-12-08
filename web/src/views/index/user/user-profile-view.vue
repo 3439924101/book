@@ -40,6 +40,7 @@
                   <h3 class="book-title">{{ item.title }}</h3>
                   <p class="book-meta">借阅时间：{{ item.borrow_time }}</p>
                   <p class="book-meta">到期时间：{{ item.expect_time }}</p>
+                  <p class="book-meta" v-if="item.book_location">摆放位置：{{ item.book_location }}</p>
                 </div>
               </div>
             </div>

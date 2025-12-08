@@ -246,6 +246,7 @@ class BorrowSerializer(serializers.ModelSerializer):
     title = serializers.ReadOnlyField(source='book.title')
     cover = serializers.FileField(source='book.cover', required=False)
     price = serializers.ReadOnlyField(source='book.price')
+    book_location = serializers.ReadOnlyField(source='book.location', default='四层B区93号')
     is_overdue = serializers.SerializerMethodField()
 
     class Meta:

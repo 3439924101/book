@@ -61,9 +61,9 @@
             <p class="title">借入时间</p>
             <p class="name">{{item.borrow_time}}</p>
             <p class="title">到期时间</p>
-            <p class="text">{{item.expect_time}}
-            </p>
-            <p class="text"></p>
+            <p class="text">{{item.expect_time}}</p>
+            <p class="title" v-if="item.status === '1'">摆放位置</p>
+            <p class="text" v-if="item.status === '1'">{{item.book_location || '四层B区93号'}}</p>
           </div>
         </div>
         <div class="bottom flex-view">
