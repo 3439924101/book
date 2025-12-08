@@ -8,9 +8,9 @@
    ```
    cd bookproject
    ```
-   如果项目在 `C:\pycharm\xg\python_book-master-2b4fb2a040736c724af8b7be2cf8f05c2c9c95a4`，完整命令是：
+   如果项目在 `C:\pycharm\xg\python_book`，完整命令是：
    ```
-   cd C:\pycharm\xg\python_book-master-2b4fb2a040736c724af8b7be2cf8f05c2c9c95a4\bookproject
+   cd C:\pycharm\xg\python_book\bookproject
    ```
 
 3. **运行证书生成脚本**：
@@ -95,7 +95,7 @@
    ```
    完整路径示例：
    ```
-   cd C:\pycharm\xg\python_book-master-2b4fb2a040736c724af8b7be2cf8f05c2c9c95a4\web
+   cd C:\pycharm\xg\python_book\web
    ```
 
 3. **安装依赖**（首次需要）：
