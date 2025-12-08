@@ -171,7 +171,7 @@ export default {
           that.isPaying = true
           const bookIds = that.selectedBookIds
           batchBorrowApi({bookIds: bookIds}).then(res => {
-            that.$message.success(`成功借阅 ${res.data.success_count} 本图书`)
+            that.$message.success(`成功提交 ${res.data.success_count} 本图书的借阅申请，等待管理员确认`)
             // 清空选中列表
             that.selectedBookIds = []
             that.selectedBooks = []

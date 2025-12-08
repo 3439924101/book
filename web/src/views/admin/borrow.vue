@@ -1,5 +1,22 @@
 <template>
   <div class="page-view">
+    <!-- 固定在顶部的警告横幅 -->
+    <a-alert
+      v-if="pendingCount > 0 && !alertClosed"
+      :message="`有 ${pendingCount} 条待处理的借阅/还书申请`"
+      type="warning"
+      show-icon
+      closable
+      class="pending-alert"
+      @close="closeAlert"
+    >
+      <template slot="description">
+        <span>请及时处理待确认的借书申请（状态：待确认借书）和还书申请（状态：待确认还书）</span>
+        <a-button type="link" size="small" @click="showPendingOnly" style="padding: 0; margin-left: 8px; font-weight: 600;">
+          【点击查看待处理记录】
+        </a-button>
+      </template>
+    </a-alert>
     <div class="table-operation">
       <a-space>
 <!--        <a-button type="primary" @click="handleAdd">模拟借书</a-button>-->
@@ -23,6 +40,7 @@
           showSizeChanger: true,
           showTotal: (total) => `共${total}条数据`
         }"
+        @change="handleTableChange"
       >
         <span slot="price" slot-scope="text, record">
           <template v-if="record.price">
@@ -37,15 +55,24 @@
           <template v-if="record.is_overdue">
             <a-tag color="#ff4d4f">逾期</a-tag>
           </template>
+          <template v-else-if="text === '0'">
+            <a-tag color="#faad14">待确认借书</a-tag>
+          </template>
+          <template v-else-if="text === '1'">
+            <a-tag color="#2db7f5">借出</a-tag>
+          </template>
+          <template v-else-if="text === '3'">
+            <a-tag color="#fa8c16">待确认还书</a-tag>
+          </template>
           <template v-else>
-            <a-tag :color="text === '1'? '#2db7f5':'#87d068'">
-              {{text === '1'? '借出':'已还'}}
-            </a-tag>
+            <a-tag color="#87d068">已还</a-tag>
           </template>
         </span>
         <span slot="operation" class="operation" slot-scope="text, record">
           <a-space :size="16">
-            <a :disabled="record.status === '2'" @click="handleReturn(record)">还书</a>
+            <a v-if="record.status === '0'" @click="handleConfirmBorrow(record)">确认借书</a>
+            <a v-if="record.status === '3'" @click="handleConfirmReturn(record)">确认还书</a>
+            <a v-if="record.status === '1'" @click="handleReturn(record)">还书</a>
             <!-- 延期功能已移至前台系统 -->
             <!-- <a :disabled="record.delayed || record.status === '2'" @click="handleDelay(record)">延期</a> -->
           </a-space>
@@ -56,69 +83,8 @@
 </template>
 
 <script>
-import {listApi, createApi, updateApi, returnBookApi} from '@/api/admin/borrow'
+import {listApi, createApi, updateApi, returnBookApi, confirmBorrowApi, confirmReturnApi} from '@/api/admin/borrow'
 // import {delayApi} from '@/api/admin/borrow'  // 延期功能已移至前台系统
-
-const columns = [
-  {
-    title: '序号',
-    dataIndex: 'index',
-    key: 'index',
-    align: 'center'
-  },
-  {
-    title: '用户',
-    dataIndex: 'username',
-    key: 'username',
-    align: 'center'
-  },
-  {
-    title: '图书',
-    dataIndex: 'title',
-    key: 'title',
-    align: 'center'
-  },
-  {
-    title: '价格',
-    dataIndex: 'price',
-    key: 'price',
-    align: 'center',
-    scopedSlots: {customRender: 'price'}
-  },
-  {
-    title: '状态',
-    dataIndex: 'status',
-    key: 'status',
-    align: 'center',
-    filters: [
-      {text: '借出', value: '1'},
-      {text: '已还', value: '2'}
-    ],
-    onFilter: (value, record) => record.status.includes(value),
-    // customRender: (text) => text === '1' ? '借出' : '已还'
-    scopedSlots: {customRender: 'status'}
-  },
-  {
-    title: '借出时间',
-    dataIndex: 'borrow_time',
-    key: 'borrow_time',
-    align: 'center'
-  },
-  {
-    title: '应还时间',
-    dataIndex: 'expect_time',
-    key: 'expect_time',
-    align: 'center'
-  },
-  {
-    title: '操作',
-    dataIndex: 'action',
-    align: 'center',
-    fixed: 'right',
-    width: 140,
-    scopedSlots: {customRender: 'operation'}
-  }
-]
 
 export default {
   name: 'Borrow',
@@ -126,10 +92,87 @@ export default {
     return {
       loading: false,
       selectedRowKeys: [],
-      columns,
       data: [],
       pageSize: 10,
-      page: 1
+      page: 1,
+      pendingCount: 0,
+      statusFilteredValue: null,  // 状态筛选器的值
+      alertClosed: false  // 警告是否已关闭
+    }
+  },
+  computed: {
+    columns() {
+      return [
+        {
+          title: '序号',
+          dataIndex: 'index',
+          key: 'index',
+          align: 'center'
+        },
+        {
+          title: '用户',
+          dataIndex: 'username',
+          key: 'username',
+          align: 'center'
+        },
+        {
+          title: '图书',
+          dataIndex: 'title',
+          key: 'title',
+          align: 'center'
+        },
+        {
+          title: '价格',
+          dataIndex: 'price',
+          key: 'price',
+          align: 'center',
+          scopedSlots: {customRender: 'price'}
+        },
+        {
+          title: '状态',
+          dataIndex: 'status',
+          key: 'status',
+          align: 'center',
+          filters: [
+            {text: '待确认借书', value: '0'},
+            {text: '借出', value: '1'},
+            {text: '已还', value: '2'},
+            {text: '待确认还书', value: '3'},
+            {text: '待处理（借书+还书）', value: 'pending'}
+          ],
+          filteredValue: this.statusFilteredValue,
+          onFilter: (value, record) => {
+            // onFilter会被多次调用，每次传入一个筛选值
+            // 如果选择了"待处理"
+            if (value === 'pending') {
+              return record.status === '0' || record.status === '3'
+            }
+            // 其他状态直接匹配
+            return record.status === value
+          },
+          scopedSlots: {customRender: 'status'}
+        },
+        {
+          title: '借出时间',
+          dataIndex: 'borrow_time',
+          key: 'borrow_time',
+          align: 'center'
+        },
+        {
+          title: '应还时间',
+          dataIndex: 'expect_time',
+          key: 'expect_time',
+          align: 'center'
+        },
+        {
+          title: '操作',
+          dataIndex: 'action',
+          align: 'center',
+          fixed: 'right',
+          width: 140,
+          scopedSlots: {customRender: 'operation'}
+        }
+      ]
     }
   },
   methods: {
@@ -153,6 +196,8 @@ export default {
           item.index = index + 1
         })
         this.data = res.data
+        // 计算待处理的记录数（待确认借书 + 待确认还书）
+        this.pendingCount = res.data.filter(item => item.status === '0' || item.status === '3').length
         console.log(res)
       })
     },
@@ -163,7 +208,73 @@ export default {
         }
       }
     },
-    // 还书
+    // 显示待处理记录
+    showPendingOnly() {
+      // 设置筛选器为"待处理"
+      this.statusFilteredValue = ['pending']
+      this.$message.success('已筛选显示待处理的借阅/还书申请')
+      // 滚动到表格顶部
+      this.$nextTick(() => {
+        const tableWrap = this.$refs.tableWrap
+        if (tableWrap) {
+          tableWrap.scrollTop = 0
+        }
+      })
+    },
+    // 关闭警告
+    closeAlert() {
+      this.alertClosed = true
+    },
+    // 处理表格变化（包括筛选、排序、分页）
+    handleTableChange(pagination, filters, sorter) {
+      console.log('Table change:', { pagination, filters, sorter })
+      // 更新筛选值
+      if (filters.status && filters.status.length > 0) {
+        this.statusFilteredValue = filters.status
+      } else {
+        this.statusFilteredValue = null
+      }
+      // 更新分页
+      if (pagination) {
+        this.page = pagination.current
+        this.pageSize = pagination.pageSize
+      }
+    },
+    // 确认借书
+    handleConfirmBorrow(record) {
+      const that = this
+      this.$confirm({
+        title: '确定确认借书?',
+        onOk() {
+          confirmBorrowApi({
+            id: record.id
+          }).then(res => {
+            that.$message.success('确认借书成功')
+            that.getList()
+          }).catch(err => {
+            that.$message.error(err.msg || '确认失败')
+          })
+        }
+      })
+    },
+    // 确认还书
+    handleConfirmReturn(record) {
+      const that = this
+      this.$confirm({
+        title: '确定确认还书?',
+        onOk() {
+          confirmReturnApi({
+            id: record.id
+          }).then(res => {
+            that.$message.success('确认还书成功')
+            that.getList()
+          }).catch(err => {
+            that.$message.error(err.msg || '确认失败')
+          })
+        }
+      })
+    },
+    // 还书（管理员直接还书，用于已确认借书的记录）
     handleReturn(record) {
       const that = this
       this.$confirm({
@@ -224,5 +335,13 @@ export default {
 .table-operation {
   height: 50px;
   text-align: right;
+}
+
+.pending-alert {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 </style>

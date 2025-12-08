@@ -53,7 +53,14 @@ def list_api(request):
             except User.DoesNotExist:
                 pass
 
-        borrows = Borrow.objects.all().filter(user=userId).filter(status__contains=borrowStatus).order_by('-borrow_time')
+        # 处理多个状态值的查询（如'0,1'）
+        if borrowStatus and ',' in borrowStatus:
+            status_list = borrowStatus.split(',')
+            borrows = Borrow.objects.all().filter(user=userId).filter(status__in=status_list).order_by('-borrow_time')
+        elif borrowStatus:
+            borrows = Borrow.objects.all().filter(user=userId).filter(status__contains=borrowStatus).order_by('-borrow_time')
+        else:
+            borrows = Borrow.objects.all().filter(user=userId).order_by('-borrow_time')
         serializer = BorrowSerializer(borrows, many=True)
         return APIResponse(code=0, msg='查询成功', data=serializer.data)
 
@@ -92,9 +99,10 @@ def create(request):
     if book.repertory <= 0:
         return APIResponse(code=1, msg='库存不足')
 
-    borrows = Borrow.objects.filter(book=data['book']).filter(user=data['user']).filter(status='1')
+    # 检查是否已有正在借阅中(status='1')或待确认借书(status='0')的记录
+    borrows = Borrow.objects.filter(book=data['book']).filter(user=data['user']).filter(status__in=['0', '1'])
     if len(borrows) > 0:
-        return APIResponse(code=1, msg='您已经借过该书了')
+        return APIResponse(code=1, msg='您已经借过该书了或已有待确认的借书申请')
 
     # 检查用户积分是否足够
     # price字段存储的是价格（元），1元=10积分
@@ -108,23 +116,25 @@ def create(request):
 
     create_time = datetime.datetime.now()
 
-    data['status'] = '1'
+    # 先减库存和扣除积分，然后创建待确认借书记录
+    # 减库存
+    book.repertory = book.repertory - 1
+    book.save()
+    
+    # 扣除用户积分
+    if borrow_points > 0:
+        user.score = user.score - borrow_points
+        user.save(update_fields=['score'])
+
+    # 创建待确认借书记录（status='0'）
+    data['status'] = '0'  # 待确认借书
     data['delayed'] = False
     data['create_time'] = create_time
     data['expect_time'] = create_time + datetime.timedelta(days=60)
     serializer = BorrowSerializer(data=data)
     if serializer.is_valid():
         serializer.save()
-        # 减库存
-        book.repertory = book.repertory - 1
-        book.save()
-        
-        # 扣除用户积分
-        if borrow_points > 0:
-            user.score = user.score - borrow_points
-            user.save(update_fields=['score'])
-
-        return APIResponse(code=0, msg='借书成功', data=serializer.data)
+        return APIResponse(code=0, msg='借书申请已提交，等待管理员确认', data=serializer.data)
     else:
         print(serializer.errors)
         return APIResponse(code=1, msg='借书失败')
@@ -134,7 +144,7 @@ def create(request):
 @authentication_classes([TokenAuthtication])
 def return_book(request):
     """
-    还书
+    还书（申请还书，等待管理员确认）
     """
     try:
         pk = request.GET.get('id', -1)
@@ -142,22 +152,18 @@ def return_book(request):
     except Borrow.DoesNotExist:
         return APIResponse(code=1, msg='对象不存在')
 
+    # 只能申请还正在借阅中的图书
+    if borrow.status != '1':
+        return APIResponse(code=1, msg='只能申请还正在借阅中的图书')
+
+    # 创建待确认还书记录（status='3'），不立即加库存
     data = {
-        'status': 2
+        'status': '3'  # 待确认还书
     }
     serializer = BorrowSerializer(borrow, data=data)
     if serializer.is_valid():
         serializer.save()
-        # 加库存
-        bookId = request.data['book']
-        book = Book.objects.get(pk=bookId)
-        book.repertory = book.repertory + 1
-        book.save()
-
-        # 如无其它逾期记录，自动解除逾期状态
-        _clear_user_overdue_status(borrow.user)
-
-        return APIResponse(code=0, msg='还书成功', data=serializer.data)
+        return APIResponse(code=0, msg='还书申请已提交，等待管理员确认', data=serializer.data)
     else:
         print(serializer.errors)
         return APIResponse(code=1, msg='更新失败')
@@ -208,10 +214,10 @@ def batch_create(request):
             failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '库存不足'})
             continue
         
-        # 检查是否已借阅
-        existing_borrow = Borrow.objects.filter(book=book.id, user=user.id, status='1').first()
+        # 检查是否已借阅（包括待确认的借书申请）
+        existing_borrow = Borrow.objects.filter(book=book.id, user=user.id, status__in=['0', '1']).first()
         if existing_borrow:
-            failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '您已经借过该书了'})
+            failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '您已经借过该书了或已有待确认的借书申请'})
             continue
         
         # 计算所需积分
@@ -248,16 +254,20 @@ def batch_create(request):
                 continue
             
             # 再次检查是否已借阅（防止并发问题）
-            existing_borrow = Borrow.objects.filter(book=book.id, user=user.id, status='1').first()
+            existing_borrow = Borrow.objects.filter(book=book.id, user=user.id, status__in=['0', '1']).first()
             if existing_borrow:
-                failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '您已经借过该书了'})
+                failed_books.append({'book_id': book.id, 'title': book.title, 'reason': '您已经借过该书了或已有待确认的借书申请'})
                 continue
             
-            # 创建借阅记录
+            # 先减库存
+            book.repertory = book.repertory - 1
+            book.save()
+            
+            # 创建待确认借阅记录（status='0'）
             borrow_data = {
                 'user': user.id,
                 'book': book.id,
-                'status': '1',
+                'status': '0',  # 待确认借书
                 'delayed': False,
                 'create_time': create_time,
                 'expect_time': create_time + datetime.timedelta(days=60)
@@ -265,9 +275,6 @@ def batch_create(request):
             serializer = BorrowSerializer(data=borrow_data)
             if serializer.is_valid():
                 serializer.save()
-                # 减库存
-                book.repertory = book.repertory - 1
-                book.save()
                 # 累计扣除的积分
                 actual_points_deducted += borrow_points
                 # 从心愿单中移除
@@ -286,7 +293,7 @@ def batch_create(request):
         user.score = user.score - actual_points_deducted
         user.save(update_fields=['score'])
     
-    return APIResponse(code=0, msg=f'成功借阅 {success_count} 本图书', data={
+    return APIResponse(code=0, msg=f'成功提交 {success_count} 本图书的借阅申请，等待管理员确认', data={
         'success_count': success_count,
         'failed_count': len(failed_books),
         'failed_books': failed_books

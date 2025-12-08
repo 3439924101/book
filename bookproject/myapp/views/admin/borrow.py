@@ -47,9 +47,10 @@ def create(request):
     if book.repertory <= 0:
         return APIResponse(code=1, msg='库存不足')
 
-    borrows = Borrow.objects.filter(book=data['book']).filter(user=data['user']).filter(status='1')
+    # 检查是否已有正在借阅中(status='1')或待确认借书(status='0')的记录
+    borrows = Borrow.objects.filter(book=data['book']).filter(user=data['user']).filter(status__in=['0', '1'])
     if len(borrows) > 0:
-        return APIResponse(code=1, msg='您已经借过该书了')
+        return APIResponse(code=1, msg='该用户已经借过该书了或已有待确认的借书申请')
 
     create_time = datetime.datetime.now()
     data['create_time'] = create_time
@@ -149,6 +150,81 @@ def delay(request):
         else:
             print(serializer.errors)
             return APIResponse(code=1, msg='延期失败')
+
+
+@api_view(['POST'])
+@authentication_classes([AdminTokenAuthtication])
+def confirm_borrow(request):
+    """
+    管理员确认借书（将status从'0'改为'1'）
+    """
+    if isDemoAdminUser(request):
+        return APIResponse(code=1, msg='演示帐号无法操作')
+
+    try:
+        pk = request.GET.get('id', -1)
+        borrow = Borrow.objects.get(pk=pk)
+    except Borrow.DoesNotExist:
+        return APIResponse(code=1, msg='对象不存在')
+
+    # 只能确认待确认借书的记录
+    if borrow.status != '0':
+        return APIResponse(code=1, msg='只能确认待确认借书的记录')
+
+    # 将状态改为已确认借书（正在借阅中）
+    data = {
+        'status': '1'
+    }
+    serializer = BorrowSerializer(borrow, data=data)
+    if serializer.is_valid():
+        serializer.save()
+        return APIResponse(code=0, msg='确认借书成功', data=serializer.data)
+    else:
+        print(serializer.errors)
+        return APIResponse(code=1, msg='确认失败')
+
+
+@api_view(['POST'])
+@authentication_classes([AdminTokenAuthtication])
+def confirm_return(request):
+    """
+    管理员确认还书（将status从'3'改为'2'，并加库存）
+    """
+    if isDemoAdminUser(request):
+        return APIResponse(code=1, msg='演示帐号无法操作')
+
+    try:
+        pk = request.GET.get('id', -1)
+        borrow = Borrow.objects.get(pk=pk)
+    except Borrow.DoesNotExist:
+        return APIResponse(code=1, msg='对象不存在')
+
+    # 只能确认待确认还书的记录
+    if borrow.status != '3':
+        return APIResponse(code=1, msg='只能确认待确认还书的记录')
+
+    # 加库存
+    book = borrow.book
+    book.repertory = book.repertory + 1
+    book.save()
+
+    # 将状态改为已还书，并记录还书时间
+    from django.utils import timezone
+    data = {
+        'status': '2',
+        'return_time': timezone.now()
+    }
+    serializer = BorrowSerializer(borrow, data=data)
+    if serializer.is_valid():
+        serializer.save()
+        
+        # 如无其它逾期记录，自动解除逾期状态
+        _clear_user_overdue_status(borrow.user)
+
+        return APIResponse(code=0, msg='确认还书成功', data=serializer.data)
+    else:
+        print(serializer.errors)
+        return APIResponse(code=1, msg='确认失败')
 
 
 @api_view(['POST'])

@@ -9,7 +9,9 @@ const api = {
   returnBookApi: '/myapp/admin/borrow/return_book',
   deleteApi: '/myapp/admin/borrow/delete',
   updateApi: '/myapp/admin/borrow/update',
-  delayApi: '/myapp/admin/borrow/delay'
+  delayApi: '/myapp/admin/borrow/delay',
+  confirmBorrowApi: '/myapp/admin/borrow/confirm_borrow',
+  confirmReturnApi: '/myapp/admin/borrow/confirm_return'
 }
 
 /**
@@ -87,5 +89,31 @@ export const delayApi = function (params, data) {
     },
     params: params,
     data: data
+  })
+}
+/**
+ * 确认借书
+ */
+export const confirmBorrowApi = function (params) {
+  return axios({
+    url: api.confirmBorrowApi,
+    method: 'post',
+    headers: {
+      'Content-Type': 'multipart/form-data;charset=utf-8'
+    },
+    params: params
+  })
+}
+/**
+ * 确认还书
+ */
+export const confirmReturnApi = function (params) {
+  return axios({
+    url: api.confirmReturnApi,
+    method: 'post',
+    headers: {
+      'Content-Type': 'multipart/form-data;charset=utf-8'
+    },
+    params: params
   })
 }

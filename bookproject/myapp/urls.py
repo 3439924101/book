@@ -46,6 +46,8 @@ urlpatterns = [
     path('admin/borrow/return_book', views.admin.borrow.return_book),
     path('admin/borrow/delay', views.admin.borrow.delay),
     path('admin/borrow/delete', views.admin.borrow.delete),
+    path('admin/borrow/confirm_borrow', views.admin.borrow.confirm_borrow),
+    path('admin/borrow/confirm_return', views.admin.borrow.confirm_return),
     path('admin/loginLog/list', views.admin.loginLog.list_api),
     path('admin/loginLog/create', views.admin.loginLog.create),
     path('admin/loginLog/update', views.admin.loginLog.update),

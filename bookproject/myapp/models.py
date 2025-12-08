@@ -178,7 +178,7 @@ class Borrow(models.Model):
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, related_name='user_borrow')
     book = models.ForeignKey(Book, on_delete=models.CASCADE, null=True, related_name='book_borrow')
-    status = models.CharField(max_length=2, blank=True, null=True)  # 1借出 2已还
+    status = models.CharField(max_length=2, blank=True, null=True)  # 0待确认借书 1已确认借书(借出) 2已还书 3待确认还书
     borrow_time = models.DateTimeField(auto_now_add=True, null=True)
     expect_time = models.DateTimeField(null=True)  # 应还时间
     return_time = models.DateTimeField(null=True)

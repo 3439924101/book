@@ -100,13 +100,31 @@ export default {
       if (item.is_overdue) {
         return '逾期'
       }
-      return item.status === '1' ? '在借' : '已还'
+      if (item.status === '0') {
+        return '待确认借书'
+      }
+      if (item.status === '1') {
+        return '在借'
+      }
+      if (item.status === '3') {
+        return '待确认还书'
+      }
+      return '已还'
     },
     statusClass (item) {
       if (item.is_overdue) {
         return 'overdue'
       }
-      return item.status === '1' ? 'borrow' : 'returned'
+      if (item.status === '0') {
+        return 'pending-borrow'
+      }
+      if (item.status === '1') {
+        return 'borrow'
+      }
+      if (item.status === '3') {
+        return 'pending-return'
+      }
+      return 'returned'
     },
     onTabChange (key) {
       console.log(key)
@@ -114,7 +132,8 @@ export default {
         this.borrowStatus = ''
       }
       if (key === '2') {
-        this.borrowStatus = '1'
+        // 在借：包括待确认借书(0)和已确认借书(1)
+        this.borrowStatus = '0,1'
       }
       if (key === '3') {
         this.borrowStatus = '2'
@@ -140,8 +159,9 @@ export default {
     handleReturn (item) {
       returnBookApi({id: item.id}, {book: item.book}).then(res => {
         this.getBorrowList()
-        this.$message.success('还书成功')
+        this.$message.success(res.msg || '还书申请已提交，等待管理员确认')
       }).catch(err => {
+        this.$message.error(err.msg || '还书申请失败')
         console.log(err)
       })
     },
@@ -230,6 +250,12 @@ export default {
       }
       &.overdue {
         color: #ff4d4f;
+      }
+      &.pending-borrow {
+        color: #faad14;
+      }
+      &.pending-return {
+        color: #fa8c16;
       }
     }
   }

@@ -549,7 +549,7 @@ export default {
         user: userId
       }).then(res => {
         const pointsMsg = borrowPoints > 0 ? `，已扣除 ${borrowPoints} 积分` : ''
-        this.$message.success('借阅成功' + pointsMsg)
+        this.$message.success((res.msg || '借书申请已提交，等待管理员确认') + pointsMsg)
         this.getBookDetail()
         this.getUserInfo() // 刷新用户积分
       }).catch(err => {
