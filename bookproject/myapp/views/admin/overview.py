@@ -83,8 +83,8 @@ def count(request):
                     pv = pv + item['count']
                 visit_data.append({
                     "day": day,
-                    "uv": uv + random.randint(1, 20),
-                    "pv": pv + random.randint(20, 100)
+                    "uv": uv,
+                    "pv": pv
                 })
 
         data = {

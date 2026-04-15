@@ -31,14 +31,7 @@
         </div>
 
         <!-- 借阅记录 -->
-        <!-- 如果用户开启了隐私设置且不是本人，显示私密提示 -->
-        <div v-if="userData.is_private && !isSelf" class="private-notice">
-          <div class="empty-state">
-            <p class="private-text">该用户是私密用户</p>
-            <p class="private-desc">该用户已开启隐私设置，无法查看其借阅、收藏和心愿单信息</p>
-          </div>
-        </div>
-        <a-tabs v-else default-active-key="1" @change="onTabChange">
+        <a-tabs default-active-key="1" @change="onTabChange">
           <a-tab-pane key="1" :tab="`在借 (${userData.borrowing_books.length})`">
             <div class="book-list" v-if="userData.borrowing_books.length > 0">
               <div class="book-item" v-for="item in userData.borrowing_books" :key="item.id" @click="handleBookDetail(item.book)">
@@ -116,17 +109,6 @@ export default {
     return {
       loading: false,
       userData: null
-    }
-  },
-  computed: {
-    // 判断是否是本人查看
-    isSelf () {
-      if (!this.userData || !this.userData.user) {
-        return false
-      }
-      const currentUserId = this.$store.state.user.userId
-      const profileUserId = this.userData.user.id
-      return currentUserId && profileUserId && parseInt(currentUserId) === parseInt(profileUserId)
     }
   },
   mounted () {
@@ -284,31 +266,6 @@ export default {
 
     p {
       font-size: 14px;
-    }
-  }
-
-  .private-notice {
-    background: #fff;
-    border-radius: 8px;
-    padding: 20px;
-    margin-top: 20px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-
-    .empty-state {
-      padding: 80px 20px;
-
-      .private-text {
-        font-size: 18px;
-        font-weight: 600;
-        color: #152844;
-        margin-bottom: 12px;
-      }
-
-      .private-desc {
-        font-size: 14px;
-        color: #5f77a6;
-        margin: 0;
-      }
     }
   }
 }

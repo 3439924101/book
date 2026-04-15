@@ -48,14 +48,6 @@
             <p class="tip">限制200字以内</p>
           </div>
         </div>
-        <div class="item flex-view">
-          <div class="label">隐私设置</div>
-          <div class="right-box">
-            <a-switch v-model="form.is_private" checked-children="开启" un-checked-children="关闭">
-            </a-switch>
-            <p class="tip">开启后，其他用户将无法查看您的在借、已还、收藏和心愿单</p>
-          </div>
-        </div>
         <button class="save mg" @click="submit()">保存</button>
       </div>
     </div>
@@ -77,7 +69,6 @@ export default {
         email: undefined,
         mobile: undefined,
         description: undefined,
-        is_private: false
       }
     }
   },
@@ -127,8 +118,6 @@ export default {
       if (this.form.description) {
         formData.append('description', this.form.description)
       }
-      // 隐私设置：布尔值需要转换为字符串
-      formData.append('is_private', this.form.is_private ? 'true' : 'false')
       updateApi({id: userId}, formData).then(res => {
         this.form = res.data
         if (this.form.avatar) {
