@@ -11,7 +11,6 @@
 
 
 ### 演示地址
-
  
 
 后台管理帐号：
@@ -63,21 +62,6 @@ npm run serve
 ```
 
 
-### 界面预览
-
-首页
-
-![首页](https://raw.githubusercontent.com/geeeeeeeek/book/master/bookproject/upload/img/a.png)
-
-后台首页
-
-![后台首页](https://raw.githubusercontent.com/geeeeeeeek/book/master/bookproject/upload/img/b.png)
-
-后台借阅管理
-
-![后台借阅管理](https://raw.githubusercontent.com/geeeeeeeek/book/master/bookproject/upload/img/c.png)
-
-
 
 # 进入项目目录
 cd C:\pycharm\xg\python_book\bookproject
@@ -86,7 +70,6 @@ cd C:\pycharm\xg\python_book\bookproject
 mkdir ssl
 
 # 生成证书（Windows需要先安装OpenSSL，或者用Python生成）
-
 
 
 python manage.py runsslserver 0.0.0.0:8000 --certificate ssl\cert.pem --key ssl\key.pem
