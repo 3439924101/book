@@ -9,9 +9,6 @@
 - 前台功能包括：首页、图书详情页、用户中心模块。
 - 后台功能包括：总览、借阅管理、图书管理、分类管理、标签管理、评论管理、用户管理、运营管理、日志管理、系统信息模块。
 
-### 源码下载
-
-https://github.com/geeeeeeeek/book
 
 ### 演示地址
 
@@ -81,11 +78,6 @@ npm run serve
 ![后台借阅管理](https://raw.githubusercontent.com/geeeeeeeek/book/master/bookproject/upload/img/c.png)
 
 
-### 待完善功能
-
-- 邮箱推送功能
-- 手机号绑定功能
-- 粉丝关注功能
 
 # 进入项目目录
 cd C:\pycharm\xg\python_book\bookproject
