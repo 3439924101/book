@@ -87,14 +87,6 @@ npm run serve
 - 手机号绑定功能
 - 粉丝关注功能
 
-### 问题咨询
-
-微信：lengqin1024
-
-### 打赏作者
-
-![](https://raw.githubusercontent.com/geeeeeeeek/book/master/bookproject/upload/img/Wechat.jpeg)
-
 # 进入项目目录
 cd C:\pycharm\xg\python_book\bookproject
 
